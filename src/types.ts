@@ -4,7 +4,8 @@ export const EXTENSION_ID = "ru.custom.ttg-bestiary";
 export const METADATA_KEY = `${EXTENSION_ID}/statblock`;
 export const FORM_MODAL_ID = `${EXTENSION_ID}/form`;
 export const OVERLAY_MODAL_ID = `${EXTENSION_ID}/gm-overlay`;
-export const PROXY_SETTING_KEY = `${EXTENSION_ID}/cors-proxy`;
+// Bumped so previously saved, non-working proxy templates cannot override the built-in one.
+export const PROXY_SETTING_KEY = `${EXTENSION_ID}/cors-proxy-v2`;
 export const SHOW_ALL_SETTING_KEY = `${EXTENSION_ID}/show-all-badges`;
 
 export interface AcData {
