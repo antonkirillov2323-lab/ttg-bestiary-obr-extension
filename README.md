@@ -97,20 +97,34 @@ dist/
 
 ## Хостинг
 
-### GitHub Pages
+### Рабочая ссылка (Netlify)
 
-1. Соберите проект: `npm run build`.
-2. Залейте содержимое `dist/` в ветку `gh-pages` (или настройте Pages → GitHub Actions
-   и публикуйте артефакт `dist/`).
-3. URL манифеста будет выглядеть как
-   `https://<user>.github.io/<repo>/manifest.json`.
+Основной стабильный адрес расширения:
 
-### Vercel / Netlify / любой статический хостинг
+```text
+https://ttg-bestiary-obr.netlify.app/manifest.json
+```
+
+Сайт привязан к репозиторию через GitHub Actions (`.github/workflows/netlify.yml`):
+каждый `push` в `main` пересобирает проект и публикует `dist/` на Netlify.
+Секреты `NETLIFY_AUTH_TOKEN` и `NETLIFY_SITE_ID` хранятся в настройках репозитория GitHub.
+
+### GitHub Pages (резервный вариант)
+
+```text
+https://antonkirillov2323-lab.github.io/ttg-bestiary-obr-extension/manifest.json
+```
+
+В некоторых сетях `*.github.io` сбрасывается VPN/фаерволом — тогда используйте Netlify.
+
+### Другой статический хостинг
 
 1. Build command: `npm run build`.
 2. Output directory: `dist`.
 3. Убедитесь, что `manifest.json` отдаётся с `Content-Type: application/json`,
-   а HTML/JS/CSS — по HTTPS.
+   а HTML/JS/CSS — с `Content-Type: text/html`, `text/javascript`, `text/css` по HTTPS.
+4. Избегайте CDN вроде jsDelivr для HTML-файлов: они могут отдавать HTML как
+   `text/plain`, из-за чего поповер расширения не запустится.
 
 ### Локальный сервер
 
