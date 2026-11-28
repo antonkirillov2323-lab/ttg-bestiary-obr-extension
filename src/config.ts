@@ -1,10 +1,14 @@
 import { PROXY_SETTING_KEY, SHOW_ALL_SETTING_KEY } from "./types";
 
+/** 5e14.ttg.club does not send Access-Control-Allow-Origin, so a proxy is required. */
+export const DEFAULT_PROXY_TEMPLATE =
+  "https://ttg-bestiary-obr.netlify.app/.netlify/functions/proxy?url={url}";
+
 export function getProxyTemplate(): string {
   try {
-    return localStorage.getItem(PROXY_SETTING_KEY) ?? "";
+    return localStorage.getItem(PROXY_SETTING_KEY) ?? DEFAULT_PROXY_TEMPLATE;
   } catch {
-    return "";
+    return DEFAULT_PROXY_TEMPLATE;
   }
 }
 

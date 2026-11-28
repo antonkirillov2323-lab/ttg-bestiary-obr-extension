@@ -1,7 +1,13 @@
 import "./styles.css";
 import OBR from "@owlbear-rodeo/sdk";
 import { assetUrl } from "./assetUrl";
-import { getProxyTemplate, getShowAllBadges, setProxyTemplate, setShowAllBadges } from "./config";
+import {
+  DEFAULT_PROXY_TEMPLATE,
+  getProxyTemplate,
+  getShowAllBadges,
+  setProxyTemplate,
+  setShowAllBadges,
+} from "./config";
 import { OVERLAY_MODAL_ID } from "./types";
 
 function element<T extends HTMLElement>(id: string): T {
@@ -21,6 +27,7 @@ function setStatus(message: string, kind: "info" | "success" | "error" = "info")
 }
 
 proxyInput.value = getProxyTemplate();
+proxyInput.placeholder = DEFAULT_PROXY_TEMPLATE;
 showAllInput.checked = getShowAllBadges();
 
 proxyInput.addEventListener("change", () => {
