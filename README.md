@@ -111,9 +111,17 @@ https://ttg-bestiary-obr.netlify.app/manifest.json
 
 ### GitHub Pages (резервный вариант)
 
+Используйте специальный манифест с **абсолютными** URL:
+
 ```text
-https://antonkirillov2323-lab.github.io/ttg-bestiary-obr-extension/manifest.json
+https://antonkirillov2323-lab.github.io/ttg-bestiary-obr-extension/manifest-github.json
 ```
+
+Обычный `manifest.json` содержит относительные пути. Owlbear Rodeo разрешает их
+от корня домена, а не от папки репозитория, поэтому на GitHub Pages он пытается
+открыть `https://antonkirillov2323-lab.github.io/index.html` вместо
+`https://antonkirillov2323-lab.github.io/ttg-bestiary-obr-extension/index.html`.
+`manifest-github.json` обходит эту проблему.
 
 В некоторых сетях `*.github.io` сбрасывается VPN/фаерволом — тогда используйте Netlify.
 
