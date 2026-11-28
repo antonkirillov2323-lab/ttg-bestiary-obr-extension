@@ -311,7 +311,7 @@ export async function fetchMonsterHtml(
 }
 
 export interface LoadedStatblock extends ParsedStatblock {
-  source: "direct" | "proxy";
+  source: "local" | "direct" | "proxy";
   url: string;
 }
 

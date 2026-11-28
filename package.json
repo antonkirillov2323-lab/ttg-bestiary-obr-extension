@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:bestiary": "esbuild scripts/build-bestiary-api.ts --bundle --platform=node --format=esm --outfile=.build-bestiary-api.mjs && node .build-bestiary-api.mjs"
   },
   "dependencies": {
     "@owlbear-rodeo/sdk": "^3.1.0"

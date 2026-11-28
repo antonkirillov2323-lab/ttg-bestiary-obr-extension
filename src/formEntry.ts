@@ -2,7 +2,8 @@ import "./styles.css";
 import OBR, { type Item } from "@owlbear-rodeo/sdk";
 import { getProxyTemplate, setProxyTemplate } from "./config";
 import { rollDiceFormula } from "./dice";
-import { loadStatblock } from "./parser";
+import { findLocalStatblock } from "./localBestiary";
+import { loadStatblock, type LoadedStatblock } from "./parser";
 import {
   clearStatblock,
   createStatblockData,
@@ -116,11 +117,23 @@ async function loadFromUrl(url: string, persistResult: boolean): Promise<void> {
   setStatus("Загружаем страницу монстра…");
 
   try {
-    const loaded = await loadStatblock(url, proxy);
+    // The bundled database is checked first: no CORS, no proxy, no network.
+    let loaded: LoadedStatblock | null = null;
+    try {
+      loaded = await findLocalStatblock(url);
+    } catch {
+      // A missing/unavailable database simply falls through to network loading.
+    }
+    loaded ??= await loadStatblock(url, proxy);
+
     const data = createStatblockData(loaded, loaded.url, false);
     fillForm(data);
 
-    const source = loaded.source === "proxy" ? "через CORS-прокси" : "напрямую";
+    const source = loaded.source === "local"
+      ? "из встроенной базы"
+      : loaded.source === "proxy"
+        ? "через CORS-прокси"
+        : "напрямую";
     const warnings = loaded.warnings.length ? `\nВнимание: ${loaded.warnings.join("; ")}` : "";
     const hpInfo = loaded.hp?.rolled !== null && loaded.hp?.rolled !== undefined
       ? `\nHP после броска: ${loaded.hp.rolled}`

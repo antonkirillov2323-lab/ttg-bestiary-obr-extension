@@ -5,3 +5,8 @@ dist/
 
 # Local Netlify folder
 .netlify
+
+# Generated bestiary build helpers and intermediate files
+.build-bestiary*.mjs
+.smoke.mjs
+public/data/bestiary-api*.json
