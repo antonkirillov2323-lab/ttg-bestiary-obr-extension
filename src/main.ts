@@ -1,11 +1,12 @@
 import "./styles.css";
 import OBR from "@owlbear-rodeo/sdk";
+import { assetUrl } from "./assetUrl";
 import { setupContextMenu } from "./contextMenu";
 import { OVERLAY_MODAL_ID } from "./types";
 
 const OVERLAY_OPTIONS = {
   id: OVERLAY_MODAL_ID,
-  url: "overlay.html",
+  url: assetUrl("overlay.html"),
   fullScreen: true,
   hideBackdrop: true,
   hidePaper: true,

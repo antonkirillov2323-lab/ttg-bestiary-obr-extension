@@ -1,4 +1,5 @@
 import OBR, { type KeyFilter } from "@owlbear-rodeo/sdk";
+import { assetUrl } from "./assetUrl";
 import { clearStatblock } from "./store";
 import {
   EXTENSION_ID,
@@ -6,9 +7,9 @@ import {
   METADATA_KEY,
 } from "./types";
 
-const LINK_ICON = "link.svg";
-const REFRESH_ICON = "refresh.svg";
-const CLEAR_ICON = "clear.svg";
+const LINK_ICON = assetUrl("link.svg");
+const REFRESH_ICON = assetUrl("refresh.svg");
+const CLEAR_ICON = assetUrl("clear.svg");
 
 const metadataKey: string[] = ["metadata", METADATA_KEY];
 
@@ -24,7 +25,7 @@ function openForm(itemId: string, mode: "link" | "refresh"): void {
   const query = new URLSearchParams({ item: itemId, mode });
   void OBR.modal.open({
     id: FORM_MODAL_ID,
-    url: `form.html?${query.toString()}`,
+    url: assetUrl(`form.html?${query.toString()}`),
     width: 480,
     height: 640,
   });

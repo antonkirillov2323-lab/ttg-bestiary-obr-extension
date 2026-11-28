@@ -1,5 +1,6 @@
 import "./styles.css";
 import OBR from "@owlbear-rodeo/sdk";
+import { assetUrl } from "./assetUrl";
 import { getProxyTemplate, getShowAllBadges, setProxyTemplate, setShowAllBadges } from "./config";
 import { OVERLAY_MODAL_ID } from "./types";
 
@@ -40,7 +41,7 @@ showAllInput.addEventListener("change", () => {
 showOverlayButton.addEventListener("click", () => {
   void OBR.modal.open({
     id: OVERLAY_MODAL_ID,
-    url: "overlay.html",
+    url: assetUrl("overlay.html"),
     fullScreen: true,
     hideBackdrop: true,
     hidePaper: true,
