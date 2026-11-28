@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Привязка монстра из бестиария</title>
+  </head>
+  <body class="obr-panel-root">
+    <main class="panel">
+      <h1>Привязка к бестиарию</h1>
+      <p class="muted">Токен: <span id="target-name">—</span></p>
+
+      <label>
+        URL страницы монстра
+        <input id="url" type="url" placeholder="https://5e14.ttg.club/bestiary/giant_fly" />
+      </label>
+
+      <div class="row">
+        <button id="load" type="button">Загрузить и привязать</button>
+        <button id="reroll" class="secondary" type="button">Перебросить HP</button>
+      </div>
+
+      <div class="grid">
+        <label>
+          Имя монстра
+          <input id="name" type="text" />
+        </label>
+        <label>
+          Класс брони (AC)
+          <input id="ac" type="number" min="0" max="99" />
+        </label>
+        <label>
+          Тип брони / примечание
+          <input id="ac-detail" type="text" placeholder="натуральный панцирь" />
+        </label>
+        <label>
+          HP после броска
+          <input id="hp-rolled" type="number" min="0" />
+        </label>
+        <label>
+          Формула HP
+          <input id="hp-formula" type="text" placeholder="3к10 + 3" />
+        </label>
+        <label>
+          Среднее HP
+          <input id="hp-average" type="number" min="0" />
+        </label>
+        <label>
+          Скорость
+          <input id="speed" type="text" placeholder="30 фт., летая 60 фт." />
+        </label>
+      </div>
+
+      <div class="row">
+        <button id="save" type="button">Сохранить вручную</button>
+        <button id="clear" class="danger" type="button">Очистить привязку</button>
+        <button id="close" class="secondary" type="button">Закрыть</button>
+      </div>
+
+      <label>
+        CORS-прокси (необязательно)
+        <input id="proxy" type="text" placeholder="https://example.com/proxy?url={url}" />
+      </label>
+      <p class="muted small">
+        Если парсер не распознал нестандартную вёрстку, поправьте поля выше и нажмите
+        «Сохранить вручную». Формула поддерживает форматы <code>XdY±Z</code>,
+        <code>3к10 + 3</code>, <code>2d6-1</code>.
+      </p>
+
+      <pre id="status" class="status" data-kind="info"></pre>
+    </main>
+    <script type="module" src="/src/formEntry.ts"></script>
+  </body>
+</html>

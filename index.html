@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>5e14 Bestiary — настройки</title>
+  </head>
+  <body class="obr-panel-root">
+    <main class="panel">
+      <h1>Бестиарий 5e14 → бейджи GM</h1>
+      <p class="muted">
+        Выделите токен и нажмите ПКМ → «Вставить ссылку из бестиария (5e14.ttg.club)».
+        Распознаются AC, Хиты и Скорость; формула костей бросается автоматически.
+      </p>
+
+      <label>
+        CORS-прокси (необязательно)
+        <input id="proxy" type="text" placeholder="https://example.com/proxy?url={url}" />
+      </label>
+      <p class="muted small">
+        Сначала выполняется прямой запрос. Если браузер заблокирует его из-за CORS,
+        используется прокси из этого поля. <code>{url}</code> заменяется на закодированный URL,
+        <code>{raw}</code> — на URL без кодирования. Оставьте пустым, чтобы прокси не использовался.
+      </p>
+
+      <label>
+        <input id="show-all" type="checkbox" />
+        Показывать бейджи всех привязанных токенов (не только выделенного)
+      </label>
+
+      <div class="row">
+        <button id="show-overlay" type="button">Показать бейджи на сцене</button>
+      </div>
+
+      <pre id="status" class="status" data-kind="info"></pre>
+    </main>
+    <script type="module" src="/src/actionEntry.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,61 @@
+import "./styles.css";
+import OBR from "@owlbear-rodeo/sdk";
+import { getProxyTemplate, getShowAllBadges, setProxyTemplate, setShowAllBadges } from "./config";
+import { OVERLAY_MODAL_ID } from "./types";
+
+function element<T extends HTMLElement>(id: string): T {
+  const found = document.getElementById(id);
+  if (!found) throw new Error(`Missing element #${id}`);
+  return found as T;
+}
+
+const proxyInput = element<HTMLInputElement>("proxy");
+const showAllInput = element<HTMLInputElement>("show-all");
+const status = element("status");
+const showOverlayButton = element<HTMLButtonElement>("show-overlay");
+
+function setStatus(message: string, kind: "info" | "success" | "error" = "info"): void {
+  status.textContent = message;
+  status.dataset.kind = kind;
+}
+
+proxyInput.value = getProxyTemplate();
+showAllInput.checked = getShowAllBadges();
+
+proxyInput.addEventListener("change", () => {
+  setProxyTemplate(proxyInput.value);
+  setStatus("Настройка CORS-прокси сохранена.", "success");
+});
+
+showAllInput.addEventListener("change", () => {
+  setShowAllBadges(showAllInput.checked);
+  setStatus(
+    showAllInput.checked
+      ? "Бейджи будут показаны у всех привязанных токенов."
+      : "Бейджи будут показаны только у выделенного токена.",
+    "success",
+  );
+});
+
+showOverlayButton.addEventListener("click", () => {
+  void OBR.modal.open({
+    id: OVERLAY_MODAL_ID,
+    url: "overlay.html",
+    fullScreen: true,
+    hideBackdrop: true,
+    hidePaper: true,
+    disablePointerEvents: true,
+  });
+});
+
+OBR.onReady(() => {
+  void (async () => {
+    const role = await OBR.player.getRole();
+    if (role !== "GM") {
+      showOverlayButton.hidden = true;
+      setStatus("Бейджи доступны только Мастеру (GM).");
+      return;
+    }
+    setStatus("ПКМ по токену → «Вставить ссылку из бестиария».");
+  })();
+});

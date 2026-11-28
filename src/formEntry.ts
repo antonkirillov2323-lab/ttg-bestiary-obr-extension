@@ -1,0 +1,222 @@
+import "./styles.css";
+import OBR, { type Item } from "@owlbear-rodeo/sdk";
+import { getProxyTemplate, setProxyTemplate } from "./config";
+import { rollDiceFormula } from "./dice";
+import { loadStatblock } from "./parser";
+import {
+  clearStatblock,
+  createStatblockData,
+  getItemById,
+  saveStatblock,
+} from "./store";
+import {
+  FORM_MODAL_ID,
+  getStatblock,
+  type ParsedStatblock,
+  type StatblockData,
+} from "./types";
+
+function element<T extends HTMLElement>(id: string): T {
+  const found = document.getElementById(id);
+  if (!found) throw new Error(`Missing element #${id}`);
+  return found as T;
+}
+
+const fields = {
+  targetName: element("target-name"),
+  url: element<HTMLInputElement>("url"),
+  name: element<HTMLInputElement>("name"),
+  ac: element<HTMLInputElement>("ac"),
+  acDetail: element<HTMLInputElement>("ac-detail"),
+  hpAverage: element<HTMLInputElement>("hp-average"),
+  hpFormula: element<HTMLInputElement>("hp-formula"),
+  hpRolled: element<HTMLInputElement>("hp-rolled"),
+  speed: element<HTMLInputElement>("speed"),
+  proxy: element<HTMLInputElement>("proxy"),
+  status: element("status"),
+};
+
+const params = new URLSearchParams(location.search);
+const itemId = params.get("item") ?? "";
+const mode = params.get("mode") ?? "link";
+
+let targetItem: Item | null = null;
+let currentData: StatblockData | null = null;
+
+type StatusKind = "info" | "success" | "error";
+
+function setStatus(message: string, kind: StatusKind = "info"): void {
+  fields.status.textContent = message;
+  fields.status.dataset.kind = kind;
+}
+
+function optionalNumber(input: HTMLInputElement): number | null {
+  const raw = input.value.trim();
+  if (!raw) return null;
+  const value = Number(raw.replace(",", "."));
+  return Number.isFinite(value) ? value : null;
+}
+
+function fillForm(data: StatblockData): void {
+  fields.url.value = data.url;
+  fields.name.value = data.monsterName ?? "";
+  fields.ac.value = data.ac?.value !== null && data.ac?.value !== undefined
+    ? String(data.ac.value)
+    : "";
+  fields.acDetail.value = data.ac?.detail ?? "";
+  fields.hpAverage.value = data.hp?.average !== null && data.hp?.average !== undefined
+    ? String(data.hp.average)
+    : "";
+  fields.hpFormula.value = data.hp?.formula ?? "";
+  fields.hpRolled.value = data.hp?.rolled !== null && data.hp?.rolled !== undefined
+    ? String(data.hp.rolled)
+    : "";
+  fields.speed.value = data.speed?.raw ?? "";
+}
+
+function assembleData(manual: boolean): StatblockData {
+  const acValue = optionalNumber(fields.ac);
+  const acDetail = fields.acDetail.value.trim();
+  const acRaw = [acValue ?? "", acDetail && `(${acDetail})`].filter(Boolean).join(" ").trim();
+  const hpAverage = optionalNumber(fields.hpAverage);
+  const hpFormula = fields.hpFormula.value.trim() || null;
+  const hpRolled = optionalNumber(fields.hpRolled);
+  const hpRaw = [
+    hpAverage ?? "",
+    hpFormula && `(${hpFormula})`,
+  ].filter(Boolean).join(" ").trim();
+
+  const parsed: ParsedStatblock = {
+    monsterName: fields.name.value.trim() || null,
+    ac: acValue !== null || acDetail ? { value: acValue, detail: acDetail || null, raw: acRaw } : null,
+    hp: hpAverage !== null || hpFormula || hpRolled !== null
+      ? { average: hpAverage, formula: hpFormula, rolled: hpRolled, raw: hpRaw }
+      : null,
+    speed: fields.speed.value.trim()
+      ? { raw: fields.speed.value.trim(), parts: [{ label: "", value: fields.speed.value.trim() }] }
+      : null,
+    warnings: [],
+  };
+
+  return createStatblockData(parsed, fields.url.value.trim(), manual);
+}
+
+async function persist(data: StatblockData, message: string): Promise<void> {
+  if (!itemId) {
+    setStatus("Токен не указан — некуда сохранять данные.", "error");
+    return;
+  }
+  await saveStatblock(itemId, data);
+  currentData = data;
+  setStatus(message, "success");
+}
+
+async function loadFromUrl(url: string, persistResult: boolean): Promise<void> {
+  const proxy = fields.proxy.value.trim() || getProxyTemplate();
+  setStatus("Загружаем страницу монстра…");
+
+  try {
+    const loaded = await loadStatblock(url, proxy);
+    const data = createStatblockData(loaded, loaded.url, false);
+    fillForm(data);
+
+    const source = loaded.source === "proxy" ? "через CORS-прокси" : "напрямую";
+    const warnings = loaded.warnings.length ? `\nВнимание: ${loaded.warnings.join("; ")}` : "";
+    const hpInfo = loaded.hp?.rolled !== null && loaded.hp?.rolled !== undefined
+      ? `\nHP после броска: ${loaded.hp.rolled}`
+      : "";
+
+    if (persistResult) {
+      await persist(data, `Загружено ${source}. Данные привязаны к токену.${hpInfo}${warnings}`);
+    } else {
+      currentData = data;
+      setStatus(`Загружено ${source}. Проверьте поля и нажмите «Сохранить вручную».${hpInfo}${warnings}`);
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    setStatus(`${message}\n\nПрямой запрос не удался. Укажите CORS-прокси в поле ниже или заполните AC/HP/Скорость вручную и нажмите «Сохранить вручную».`, "error");
+  }
+}
+
+async function rerollHp(): Promise<void> {
+  const formula = fields.hpFormula.value.trim();
+  if (!formula) {
+    setStatus("Формула костей не задана — нечего перебрасывать.", "error");
+    return;
+  }
+
+  const roll = rollDiceFormula(formula);
+  if (!roll) {
+    setStatus("Не удалось разобрать формулу. Поддерживаются форматы XdY±Z, 2d6+1, 3к10-2 и др.", "error");
+    return;
+  }
+
+  fields.hpRolled.value = String(roll.total);
+  const data = assembleData(currentData?.manual ?? false);
+  await persist(data, `HP переброшено: ${roll.breakdown}`);
+}
+
+async function clearBinding(): Promise<void> {
+  if (!itemId) return;
+  await clearStatblock(itemId);
+  await OBR.notification.show("Привязка к бестиарию удалена", "INFO");
+  await OBR.modal.close(FORM_MODAL_ID);
+}
+
+async function initialize(): Promise<void> {
+  fields.proxy.value = getProxyTemplate();
+
+  if (!OBR.isAvailable) {
+    setStatus("Это окно должно открываться внутри Owlbear Rodeo.", "error");
+    return;
+  }
+
+  if (!itemId) {
+    setStatus("Токен не указан. Закройте окно и вызвайте пункт меню снова.", "error");
+    return;
+  }
+
+  targetItem = await getItemById(itemId);
+  if (!targetItem) {
+    setStatus("Токен не найден на текущей сцене.", "error");
+    return;
+  }
+
+  fields.targetName.textContent = targetItem.name;
+  currentData = getStatblock(targetItem);
+  if (currentData) fillForm(currentData);
+
+  if (mode === "refresh" && currentData?.url) {
+    await loadFromUrl(currentData.url, false);
+  } else if (currentData) {
+    setStatus("Текущие данные загружены. Измените значения или нажмите «Загрузить» для обновления.");
+  } else {
+    setStatus("Вставьте URL страницы монстра и нажмите «Загрузить».");
+  }
+}
+
+element("load").addEventListener("click", () => {
+  void loadFromUrl(fields.url.value.trim(), true);
+});
+element("save").addEventListener("click", () => {
+  void persist(assembleData(true), "Значения сохранены вручную.");
+});
+element("reroll").addEventListener("click", () => {
+  void rerollHp();
+});
+element("clear").addEventListener("click", () => {
+  void clearBinding();
+});
+element("close").addEventListener("click", () => {
+  void OBR.modal.close(FORM_MODAL_ID);
+});
+fields.proxy.addEventListener("change", () => setProxyTemplate(fields.proxy.value));
+fields.url.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    void loadFromUrl(fields.url.value.trim(), true);
+  }
+});
+
+OBR.onReady(() => {
+  void initialize();
+});

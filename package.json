@@ -1,0 +1,20 @@
+{
+  "name": "ttg-bestiary-obr-extension",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Owlbear Rodeo extension: link tokens to 5e14.ttg.club bestiary statblocks and show GM-only AC/HP/Speed badges.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@owlbear-rodeo/sdk": "^3.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}
