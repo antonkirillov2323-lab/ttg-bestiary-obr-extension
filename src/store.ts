@@ -1,6 +1,7 @@
 import OBR, { type Item } from "@owlbear-rodeo/sdk";
 import { clampHp, hpMaximum } from "./hp";
 import {
+  getStatblock,
   METADATA_KEY,
   type HpData,
   type ParsedStatblock,
@@ -57,4 +58,24 @@ export async function clearStatblock(itemId: string): Promise<void> {
 export async function getItemById(itemId: string): Promise<Item | null> {
   const items = await OBR.scene.items.getItems([itemId]);
   return items[0] ?? null;
+}
+
+/** Applies a change to current HP, always reading the latest token metadata. */
+export async function updateCurrentHp(
+  itemId: string,
+  transform: (hp: HpData) => number | null,
+): Promise<boolean> {
+  const item = await getItemById(itemId);
+  const data = item ? getStatblock(item) : null;
+  if (!data?.hp) return false;
+
+  const next = transform(data.hp);
+  if (next === null || !Number.isFinite(next)) return false;
+
+  await saveStatblock(itemId, {
+    ...data,
+    hp: { ...data.hp, current: next },
+    updatedAt: new Date().toISOString(),
+  });
+  return true;
 }

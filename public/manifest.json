@@ -1,6 +1,6 @@
 {
   "name": "5e14 Bestiary GM Badges",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "manifest_version": 1,
   "description": "GM-only AC, max/current HP and Speed badges for tokens linked to the 5e14.ttg.club bestiary.",
   "icon": "icon.svg",

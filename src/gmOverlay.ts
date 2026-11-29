@@ -1,13 +1,15 @@
 import OBR, { type Item } from "@owlbear-rodeo/sdk";
 import { getShowAllBadges } from "./config";
-import { applyHpDelta, hpCurrent, hpMaximum, parseHpInput } from "./hp";
-import { getItemById, saveStatblock } from "./store";
+import { hpCurrent, hpMaximum } from "./hp";
 import {
   getStatblock,
   SHOW_ALL_SETTING_KEY,
   type HpData,
   type StatblockData,
 } from "./types";
+
+// HP editing lives in Owlbear's clickable context menu and modal window.
+// This full-screen overlay has pointer-events disabled so the scene stays usable.
 
 const ICONS = {
   shield:
@@ -97,132 +99,6 @@ function hpValueElement(hp: HpData | null): HTMLElement {
   return value;
 }
 
-async function updateCurrentHp(
-  itemId: string,
-  fallback: StatblockData,
-  transform: (hp: HpData) => number | null,
-): Promise<boolean> {
-  const latestItem = await getItemById(itemId);
-  const latestData = latestItem ? getStatblock(latestItem) : null;
-  const base = latestData ?? fallback;
-  if (!base.hp) return false;
-
-  const next = transform(base.hp);
-  if (next === null || !Number.isFinite(next)) return false;
-
-  const updated: StatblockData = {
-    ...base,
-    hp: { ...base.hp, current: next },
-    updatedAt: new Date().toISOString(),
-  };
-  await saveStatblock(itemId, updated);
-  return true;
-}
-
-function createHpEditor(placement: Placement): HTMLElement | null {
-  if (!placement.data.hp) return null;
-
-  const editor = document.createElement("div");
-  editor.className = "obr-gm-badge__hp-editor";
-
-  const label = document.createElement("span");
-  label.className = "obr-gm-badge__hp-editor-label";
-  label.textContent = "Текущее HP";
-
-  const input = document.createElement("input");
-  input.className = "obr-gm-badge__hp-input";
-  input.type = "text";
-  input.inputMode = "numeric";
-  input.autocomplete = "off";
-  input.placeholder = "±HP";
-  input.title = "Введите число, +2 или -2 и нажмите Enter";
-  input.setAttribute("aria-label", "Текущее HP: число, +2 или -2");
-
-  const minus = document.createElement("button");
-  minus.type = "button";
-  minus.className = "obr-gm-badge__hp-button";
-  minus.textContent = "−";
-  minus.title = "Уменьшить текущее HP на 1";
-
-  const plus = document.createElement("button");
-  plus.type = "button";
-  plus.className = "obr-gm-badge__hp-button";
-  plus.textContent = "+";
-  plus.title = "Увеличить текущее HP на 1";
-
-  let busy = false;
-
-  async function applyRaw(): Promise<boolean> {
-    const raw = input.value.trim();
-    if (!raw || busy) return false;
-    busy = true;
-    try {
-      const ok = await updateCurrentHp(placement.item.id, placement.data, (hp) =>
-        parseHpInput(raw, hpCurrent(hp), hpMaximum(hp))?.value ?? null,
-      );
-      if (ok) {
-        input.value = "";
-        input.classList.remove("is-invalid");
-      } else {
-        input.classList.add("is-invalid");
-        input.title = "Введите число, +2 или -2";
-      }
-      return ok;
-    } catch {
-      await OBR.notification.show("Не удалось сохранить текущее HP.", "ERROR");
-      return false;
-    } finally {
-      busy = false;
-    }
-  }
-
-  async function applyDelta(delta: number): Promise<void> {
-    if (busy) return;
-    busy = true;
-    try {
-      await updateCurrentHp(placement.item.id, placement.data, (hp) =>
-        applyHpDelta(hpCurrent(hp), hpMaximum(hp), delta),
-      );
-    } catch {
-      await OBR.notification.show("Не удалось сохранить текущее HP.", "ERROR");
-    } finally {
-      busy = false;
-    }
-  }
-
-  input.addEventListener("input", () => {
-    input.classList.remove("is-invalid");
-    input.title = "Введите число, +2 или -2 и нажмите Enter";
-  });
-  input.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    void applyRaw().then((ok) => {
-      if (ok) input.blur();
-    });
-  });
-  input.addEventListener("blur", () => {
-    window.setTimeout(() => {
-      if (!editor.contains(document.activeElement)) void applyRaw();
-    }, 0);
-  });
-  minus.addEventListener("click", (event) => {
-    event.stopPropagation();
-    input.value = "";
-    input.classList.remove("is-invalid");
-    void applyDelta(-1);
-  });
-  plus.addEventListener("click", (event) => {
-    event.stopPropagation();
-    input.value = "";
-    input.classList.remove("is-invalid");
-    void applyDelta(1);
-  });
-
-  editor.append(label, input, minus, plus);
-  return editor;
-}
-
 function createBadge(placement: Placement): HTMLElement {
   const { data, item } = placement;
   const badge = document.createElement("div");
@@ -271,8 +147,6 @@ function createBadge(placement: Placement): HTMLElement {
   );
 
   badge.append(name, stats);
-  const hpEditor = createHpEditor(placement);
-  if (hpEditor) badge.append(hpEditor);
   return badge;
 }
 
@@ -288,7 +162,6 @@ export function setupGmOverlay(): () => void {
   let selection = new Set<string>();
   let renderGeneration = 0;
   let queued = false;
-  let editing = false;
   let viewportSignature = "";
   let pollTimer: number | undefined;
   const unsubscribers: Array<() => void> = [];
@@ -296,7 +169,6 @@ export function setupGmOverlay(): () => void {
   function deactivate(): void {
     if (!active) return;
     active = false;
-    editing = false;
     renderGeneration += 1;
     while (unsubscribers.length) unsubscribers.pop()?.();
     if (pollTimer !== undefined) {
@@ -308,7 +180,7 @@ export function setupGmOverlay(): () => void {
   }
 
   function scheduleRender(): void {
-    if (!active || queued || disposed || editing) return;
+    if (!active || queued || disposed) return;
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
@@ -317,7 +189,7 @@ export function setupGmOverlay(): () => void {
   }
 
   async function render(): Promise<void> {
-    if (!active || disposed || editing) return;
+    if (!active || disposed) return;
     const generation = ++renderGeneration;
     if (!root) return;
 
@@ -355,7 +227,7 @@ export function setupGmOverlay(): () => void {
       }),
     );
 
-    if (generation !== renderGeneration || !active || !root || editing) return;
+    if (generation !== renderGeneration || !active || !root) return;
 
     const badges = placements
       .filter((placement): placement is Placement => placement !== null)
@@ -409,27 +281,11 @@ export function setupGmOverlay(): () => void {
     root.className = "obr-gm-overlay";
     document.body.append(root);
 
-    const overlayRoot = root;
-    const onFocusIn = (event: FocusEvent): void => {
-      if (event.target instanceof HTMLInputElement) editing = true;
-    };
-    const onFocusOut = (): void => {
-      editing = false;
-      window.setTimeout(() => {
-        if (!overlayRoot.contains(document.activeElement)) scheduleRender();
-      }, 0);
-    };
     const onStorage = (event: StorageEvent): void => {
       if (event.key === SHOW_ALL_SETTING_KEY || event.key === null) scheduleRender();
     };
-    overlayRoot.addEventListener("focusin", onFocusIn);
-    overlayRoot.addEventListener("focusout", onFocusOut);
     window.addEventListener("storage", onStorage);
-    unsubscribers.push(() => {
-      overlayRoot.removeEventListener("focusin", onFocusIn);
-      overlayRoot.removeEventListener("focusout", onFocusOut);
-      window.removeEventListener("storage", onStorage);
-    });
+    unsubscribers.push(() => window.removeEventListener("storage", onStorage));
 
     const [sceneItems, selected] = await Promise.all([
       OBR.scene.items.getItems(),

@@ -1,15 +1,18 @@
 import OBR, { type KeyFilter } from "@owlbear-rodeo/sdk";
 import { assetUrl } from "./assetUrl";
-import { clearStatblock } from "./store";
+import { applyHpDelta, hpCurrent, hpMaximum } from "./hp";
+import { clearStatblock, updateCurrentHp } from "./store";
 import {
   EXTENSION_ID,
   FORM_MODAL_ID,
+  HP_MODAL_ID,
   METADATA_KEY,
 } from "./types";
 
 const LINK_ICON = assetUrl("link.svg");
 const REFRESH_ICON = assetUrl("refresh.svg");
 const CLEAR_ICON = assetUrl("clear.svg");
+const HEART_ICON = assetUrl("heart.svg");
 
 const metadataKey: string[] = ["metadata", METADATA_KEY];
 
@@ -28,6 +31,16 @@ function openForm(itemId: string, mode: "link" | "refresh"): void {
     url: assetUrl(`form.html?${query.toString()}`),
     width: 480,
     height: 640,
+  });
+}
+
+function openHpForm(itemId: string): void {
+  const query = new URLSearchParams({ item: itemId });
+  void OBR.modal.open({
+    id: HP_MODAL_ID,
+    url: assetUrl(`hp.html?${query.toString()}`),
+    width: 420,
+    height: 460,
   });
 }
 
@@ -92,6 +105,93 @@ export function setupContextMenu(): void {
       if (!item) return;
       await clearStatblock(item.id);
       await OBR.notification.show("Привязка к бестиарию удалена", "INFO");
+    },
+  });
+
+  OBR.contextMenu.create({
+    id: `${EXTENSION_ID}/context-menu/hp-edit`,
+    icons: [
+      {
+        icon: HEART_ICON,
+        label: "Изменить текущие HP…",
+        filter: {
+          min: 1,
+          max: 1,
+          roles: ["GM"],
+          every: [hasBinding],
+        },
+      },
+    ],
+    onClick(context) {
+      const item = context.items[0];
+      if (item) openHpForm(item.id);
+    },
+  });
+
+  OBR.contextMenu.create({
+    id: `${EXTENSION_ID}/context-menu/hp-dec`,
+    icons: [
+      {
+        icon: HEART_ICON,
+        label: "Текущие HP: −1",
+        filter: {
+          min: 1,
+          max: 1,
+          roles: ["GM"],
+          every: [hasBinding],
+        },
+      },
+    ],
+    async onClick(context) {
+      const item = context.items[0];
+      if (!item) return;
+      await updateCurrentHp(item.id, (hp) =>
+        applyHpDelta(hpCurrent(hp), hpMaximum(hp), -1),
+      );
+    },
+  });
+
+  OBR.contextMenu.create({
+    id: `${EXTENSION_ID}/context-menu/hp-inc`,
+    icons: [
+      {
+        icon: HEART_ICON,
+        label: "Текущие HP: +1",
+        filter: {
+          min: 1,
+          max: 1,
+          roles: ["GM"],
+          every: [hasBinding],
+        },
+      },
+    ],
+    async onClick(context) {
+      const item = context.items[0];
+      if (!item) return;
+      await updateCurrentHp(item.id, (hp) =>
+        applyHpDelta(hpCurrent(hp), hpMaximum(hp), 1),
+      );
+    },
+  });
+
+  OBR.contextMenu.create({
+    id: `${EXTENSION_ID}/context-menu/hp-full`,
+    icons: [
+      {
+        icon: HEART_ICON,
+        label: "Текущие HP: максимум",
+        filter: {
+          min: 1,
+          max: 1,
+          roles: ["GM"],
+          every: [hasBinding],
+        },
+      },
+    ],
+    async onClick(context) {
+      const item = context.items[0];
+      if (!item) return;
+      await updateCurrentHp(item.id, (hp) => hpMaximum(hp));
     },
   });
 }

@@ -13,6 +13,7 @@ export default defineConfig({
         background: resolve(import.meta.dirname, "background.html"),
         action: resolve(import.meta.dirname, "index.html"),
         form: resolve(import.meta.dirname, "form.html"),
+        hp: resolve(import.meta.dirname, "hp.html"),
         overlay: resolve(import.meta.dirname, "overlay.html"),
       },
     },
