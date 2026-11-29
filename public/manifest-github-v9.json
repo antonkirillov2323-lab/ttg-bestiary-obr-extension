@@ -2,7 +2,7 @@
   "name": "5e14 Bestiary GM Badges v9",
   "version": "1.0.8",
   "manifest_version": 1,
-  "description": "GM-only AC, max/current HP and Speed badges for tokens linked to the 5e14.ttg.club bestiary. Current HP is edited from a clickable token context menu and modal.",
+  "description": "GM-only AC/current HP/Speed badges. Change HP from token context menu.",
   "icon": "https://antonkirillov2323-lab.github.io/ttg-bestiary-obr-extension/icon.svg?v=9",
   "author": "custom",
   "action": {
