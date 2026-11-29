@@ -19,20 +19,42 @@ async function start(): Promise<void> {
   const disposeBadges = setupSceneBadges();
   void closeLegacyOverlay();
 
+  let isGm = false;
+  let syncTimer = 0;
+
   const syncNames = async (): Promise<void> => {
+    if (!isGm) return;
     try {
       await syncTokenNames();
     } catch {
-      // Scene may be loading; the next scene-ready change will retry.
+      // Scene may be loading; the next item change will retry.
     }
   };
 
+  const scheduleSyncNames = (): void => {
+    if (!isGm || syncTimer) return;
+    syncTimer = window.setTimeout(() => {
+      syncTimer = 0;
+      void syncNames();
+    }, 50);
+  };
+
   OBR.player.onChange((player) => {
-    if (player.role !== "GM") return;
-    void syncNames();
+    isGm = player.role === "GM";
+    if (isGm) void syncNames();
   });
   OBR.scene.onReadyChange(() => void syncNames());
-  void syncNames();
+  // Duplicating a bound token does not emit a scene-ready or player change, so
+  // renumber names whenever the scene items change too.
+  OBR.scene.items.onChange(() => scheduleSyncNames());
+  void (async () => {
+    try {
+      isGm = (await OBR.player.getRole()) === "GM";
+    } catch {
+      return;
+    }
+    if (isGm) void syncNames();
+  })();
 
   window.addEventListener("beforeunload", disposeBadges);
 }

@@ -2,6 +2,7 @@ import OBR, { type Item } from "@owlbear-rodeo/sdk";
 import { clampHp, hpMaximum } from "./hp";
 import { syncTokenNames } from "./tokenNames";
 import {
+  DETAILS_ITEM_KEY,
   getStatblock,
   METADATA_KEY,
   type HpData,
@@ -59,6 +60,13 @@ export async function clearStatblock(itemId: string): Promise<void> {
       delete items[0].metadata[METADATA_KEY];
     }
   });
+  try {
+    if (localStorage.getItem(DETAILS_ITEM_KEY) === itemId) {
+      localStorage.removeItem(DETAILS_ITEM_KEY);
+    }
+  } catch {
+    // Embeds without localStorage can still use their explicit item query.
+  }
   await syncTokenNames();
 }
 

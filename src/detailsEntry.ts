@@ -102,10 +102,12 @@ async function render(): Promise<void> {
     const candidates: string[] = [];
     const explicit = params.get("item");
     if (explicit) candidates.push(explicit);
-    const selection = await OBR.player.getSelection();
-    for (const id of selection ?? []) candidates.push(id);
+    // The context menu click writes this id immediately before the embed opens;
+    // prefer it over a possibly stale multi-token selection.
     const stored = storedItemId();
     if (stored) candidates.push(stored);
+    const selection = await OBR.player.getSelection();
+    for (const id of selection ?? []) candidates.push(id);
 
     const items = await OBR.scene.items.getItems();
     for (const id of candidates) {

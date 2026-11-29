@@ -89,6 +89,18 @@ async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null>
     .build();
 }
 
+function sameBehaviors(
+  existing: Item["disableAttachmentBehavior"],
+  desired: Item["disableAttachmentBehavior"],
+): boolean {
+  return (
+    Array.isArray(existing) &&
+    Array.isArray(desired) &&
+    existing.length === desired.length &&
+    existing.every((behavior, index) => behavior === desired[index])
+  );
+}
+
 function needsUpdate(existing: Item, desired: Label): boolean {
   if (existing.type !== "LABEL") return true;
   const label = existing as Label;
@@ -100,10 +112,13 @@ function needsUpdate(existing: Item, desired: Label): boolean {
     label.text?.style.fontSize !== desired.text.style.fontSize ||
     label.text?.style.padding !== desired.text.style.padding ||
     label.style?.backgroundColor !== desired.style.backgroundColor ||
+    label.style?.backgroundOpacity !== desired.style.backgroundOpacity ||
     label.style?.cornerRadius !== desired.style.cornerRadius ||
     label.position.x !== desired.position.x ||
     label.position.y !== desired.position.y ||
     label.visible !== desired.visible ||
+    label.disableHit !== desired.disableHit ||
+    !sameBehaviors(label.disableAttachmentBehavior, desired.disableAttachmentBehavior) ||
     label.attachedTo !== desired.attachedTo ||
     label.zIndex !== desired.zIndex ||
     metadata?.tokenId !== desiredMetadata?.tokenId
@@ -173,6 +188,7 @@ export function setupSceneBadges(): () => void {
           draft.visible = next.visible;
           draft.zIndex = next.zIndex;
           draft.disableHit = next.disableHit;
+          draft.disableAttachmentBehavior = next.disableAttachmentBehavior;
           draft.metadata[BADGE_METADATA_KEY] = next.metadata[BADGE_METADATA_KEY];
         });
       }
