@@ -14,6 +14,7 @@ export default defineConfig({
         action: resolve(import.meta.dirname, "index.html"),
         form: resolve(import.meta.dirname, "form.html"),
         hp: resolve(import.meta.dirname, "hp.html"),
+        details: resolve(import.meta.dirname, "details.html"),
         overlay: resolve(import.meta.dirname, "overlay.html"),
       },
     },

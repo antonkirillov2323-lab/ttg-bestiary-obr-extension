@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import type { AcData, SpeedData } from "../src/types";
+import type { AbilityData, AcData, SpeedData } from "../src/types";
 
 interface ApiMonster {
   name?: { rus?: string; eng?: string } | null;
@@ -12,6 +12,10 @@ interface ApiMonster {
     bonus?: number | string | null;
   } | null;
   speed?: Array<{ name?: string | null; value?: number | string | null }> | null;
+  ability?: Record<string, unknown> | null;
+  damageImmunities?: unknown;
+  conditionImmunities?: unknown;
+  damageVulnerabilities?: unknown;
 }
 
 interface LocalEntry {
@@ -19,6 +23,10 @@ interface LocalEntry {
   ac: AcData | null;
   hp: { average: number | null; formula: string | null; raw: string } | null;
   speed: SpeedData | null;
+  ability?: AbilityData | null;
+  damageImmunities?: string | null;
+  conditionImmunities?: string | null;
+  damageVulnerabilities?: string | null;
 }
 
 const BASE = "https://5e14.ttg.club";
@@ -27,6 +35,10 @@ const CONCURRENCY = Number(process.env.CONCURRENCY ?? 4);
 
 function delay(ms: number): Promise<void> {
   return new Promise((done) => setTimeout(done, ms));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function slugFromUrl(url: string): string {
@@ -79,6 +91,43 @@ function parseSpeed(speed: ApiMonster["speed"]): SpeedData | null {
   };
 }
 
+/** TTG Club returns immunities either as a string or as an array of strings/objects. */
+function textValue(value: unknown): string | null {
+  if (typeof value === "string") return value.trim() || null;
+  if (Array.isArray(value)) {
+    const parts = value
+      .map(textValue)
+      .filter((part): part is string => Boolean(part));
+    return parts.length ? parts.join(", ") : null;
+  }
+  if (isRecord(value)) {
+    const preferred =
+      value.rus ?? value.name ?? value.value ?? value.shortName ?? value.eng ?? value.title;
+    if (typeof preferred === "string" && preferred.trim()) return preferred.trim();
+  }
+  return null;
+}
+
+function parseAbility(value: unknown): AbilityData | null {
+  if (!isRecord(value)) return null;
+  const read = (key: string): number | null => {
+    const raw = value[key];
+    if (raw === null || raw === undefined || raw === "") return null;
+    const number = Number(raw);
+    return Number.isFinite(number) ? number : null;
+  };
+
+  const ability: AbilityData = {
+    str: read("str"),
+    dex: read("dex"),
+    con: read("con"),
+    int: read("int"),
+    wiz: read("wiz") ?? read("wis"),
+    cha: read("cha"),
+  };
+  return Object.values(ability).some((score) => score !== null) ? ability : null;
+}
+
 function toEntry(monster: ApiMonster, slug: string): LocalEntry | null {
   const ac = parseAc(String(monster.armorClass ?? ""));
   const formula = formulaFromHits(monster.hits);
@@ -96,6 +145,10 @@ function toEntry(monster: ApiMonster, slug: string): LocalEntry | null {
       raw: `${average} (${formula})`,
     },
     speed,
+    ability: parseAbility(monster.ability),
+    damageImmunities: textValue(monster.damageImmunities),
+    conditionImmunities: textValue(monster.conditionImmunities),
+    damageVulnerabilities: textValue(monster.damageVulnerabilities),
   };
 }
 
@@ -128,6 +181,15 @@ async function fetchMonster(slug: string): Promise<ApiMonster | null> {
   return null;
 }
 
+function readPrevious(): Record<string, LocalEntry> {
+  if (!existsSync(OUTPUT)) return {};
+  try {
+    return JSON.parse(readFileSync(OUTPUT, "utf8")) as Record<string, LocalEntry>;
+  } catch {
+    return {};
+  }
+}
+
 async function main(): Promise<void> {
   const listPath = resolve("scripts/sitemap-bestiary.txt");
   if (!existsSync(listPath)) throw new Error(`Missing ${listPath}`);
@@ -144,6 +206,7 @@ async function main(): Promise<void> {
 
   const limit = Number(process.env.LIMIT ?? 0);
   const targets = limit > 0 ? urls.slice(0, limit) : urls;
+  const previous = readPrevious();
   console.log(`API build: ${targets.length} monsters, concurrency ${CONCURRENCY}`);
 
   const entries: Record<string, LocalEntry> = {};
@@ -158,8 +221,14 @@ async function main(): Promise<void> {
       const slug = slugFromUrl(targets[current]!);
       const monster = await fetchMonster(slug);
       const entry = monster ? toEntry(monster, slug) : null;
-      if (entry) entries[slug] = entry;
-      else skipped += 1;
+      if (entry) {
+        entries[slug] = entry;
+      } else if (previous[slug]) {
+        // A failed request must not remove a creature from the bundled database.
+        entries[slug] = previous[slug]!;
+      } else {
+        skipped += 1;
+      }
 
       processed += 1;
       if (processed % 250 === 0) {

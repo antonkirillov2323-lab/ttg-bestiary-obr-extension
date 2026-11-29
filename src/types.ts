@@ -5,6 +5,7 @@ export const METADATA_KEY = `${EXTENSION_ID}/statblock`;
 export const FORM_MODAL_ID = `${EXTENSION_ID}/form`;
 export const HP_MODAL_ID = `${EXTENSION_ID}/hp`;
 export const OVERLAY_MODAL_ID = `${EXTENSION_ID}/gm-overlay`;
+export const DETAILS_ITEM_KEY = `${EXTENSION_ID}/details-item`;
 // Bumped so previously saved, non-working proxy templates cannot override the built-in one.
 export const PROXY_SETTING_KEY = `${EXTENSION_ID}/cors-proxy-v2`;
 export const SHOW_ALL_SETTING_KEY = `${EXTENSION_ID}/show-all-badges`;
@@ -34,6 +35,16 @@ export interface SpeedData {
   parts: SpeedPart[];
 }
 
+/** Six D&D ability scores. `wiz` is the TTG Club key for Wisdom. */
+export interface AbilityData {
+  str: number | null;
+  dex: number | null;
+  con: number | null;
+  int: number | null;
+  wiz: number | null;
+  cha: number | null;
+}
+
 export interface StatblockData {
   version: 1;
   url: string;
@@ -41,6 +52,11 @@ export interface StatblockData {
   ac: AcData | null;
   hp: HpData | null;
   speed: SpeedData | null;
+  /** Optional so tokens saved by v10 keep loading without a migration. */
+  ability?: AbilityData | null;
+  damageImmunities?: string | null;
+  conditionImmunities?: string | null;
+  damageVulnerabilities?: string | null;
   manual: boolean;
   updatedAt: string;
 }
@@ -50,6 +66,10 @@ export interface ParsedStatblock {
   ac: AcData | null;
   hp: HpData | null;
   speed: SpeedData | null;
+  ability: AbilityData | null;
+  damageImmunities: string | null;
+  conditionImmunities: string | null;
+  damageVulnerabilities: string | null;
   warnings: string[];
 }
 
@@ -93,6 +113,17 @@ function isSpeedData(value: unknown): value is SpeedData {
   );
 }
 
+function isAbilityData(value: unknown): value is AbilityData {
+  if (!isRecord(value)) return false;
+  return ["str", "dex", "con", "int", "wiz", "cha"].every(
+    (key) => value[key] === null || typeof value[key] === "number",
+  );
+}
+
+function isOptionalText(value: unknown): boolean {
+  return value === undefined || value === null || typeof value === "string";
+}
+
 export function isStatblockData(value: unknown): value is StatblockData {
   if (!isRecord(value)) return false;
   return (
@@ -102,6 +133,10 @@ export function isStatblockData(value: unknown): value is StatblockData {
     (value.ac === null || isAcData(value.ac)) &&
     (value.hp === null || isHpData(value.hp)) &&
     (value.speed === null || isSpeedData(value.speed)) &&
+    (value.ability === undefined || value.ability === null || isAbilityData(value.ability)) &&
+    isOptionalText(value.damageImmunities) &&
+    isOptionalText(value.conditionImmunities) &&
+    isOptionalText(value.damageVulnerabilities) &&
     typeof value.manual === "boolean" &&
     typeof value.updatedAt === "string"
   );

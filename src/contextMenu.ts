@@ -3,16 +3,20 @@ import { assetUrl } from "./assetUrl";
 import { hpMaximum } from "./hp";
 import { clearStatblock, updateCurrentHp } from "./store";
 import {
+  DETAILS_ITEM_KEY,
   EXTENSION_ID,
   FORM_MODAL_ID,
   HP_MODAL_ID,
   METADATA_KEY,
+  getStatblock,
 } from "./types";
 
 const LINK_ICON = assetUrl("link.svg");
 const REFRESH_ICON = assetUrl("refresh.svg");
 const CLEAR_ICON = assetUrl("clear.svg");
 const HEART_ICON = assetUrl("heart.svg");
+const STATS_ICON = assetUrl("stats.svg");
+const DETAILS_URL = assetUrl("details.html?v=11");
 
 const metadataKey: string[] = ["metadata", METADATA_KEY];
 
@@ -42,6 +46,40 @@ function openHpForm(itemId: string): void {
     width: 420,
     height: 460,
   });
+}
+
+/** Opens the TTG Club page in a real browser tab, not an Owlbear modal. */
+function openExternal(url: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return;
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return;
+
+  try {
+    const opened = window.open(parsed.toString(), "_blank", "noopener,noreferrer");
+    if (opened) return;
+  } catch {
+    // Some embedded browsers block window.open; fall back to an anchor click.
+  }
+
+  const anchor = document.createElement("a");
+  anchor.href = parsed.toString();
+  anchor.target = "_blank";
+  anchor.rel = "noopener noreferrer";
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+}
+
+function rememberDetailsItem(itemId: string): void {
+  try {
+    localStorage.setItem(DETAILS_ITEM_KEY, itemId);
+  } catch {
+    // The details embed can also read the current OBR selection.
+  }
 }
 
 /** Registers GM-only token context menu actions. */
@@ -146,6 +184,48 @@ export function setupContextMenu(): void {
       const item = context.items[0];
       if (!item) return;
       await updateCurrentHp(item.id, (hp) => hpMaximum(hp));
+    },
+  });
+
+  OBR.contextMenu.create({
+    id: `${EXTENSION_ID}/context-menu/open-ttg`,
+    icons: [
+      {
+        icon: LINK_ICON,
+        label: "Открыть существо на TTG Club",
+        filter: {
+          min: 1,
+          max: 1,
+          roles: ["GM"],
+          every: [hasBinding],
+        },
+      },
+    ],
+    onClick(context) {
+      const item = context.items[0];
+      const url = item ? getStatblock(item)?.url : null;
+      if (url) openExternal(url);
+    },
+  });
+
+  OBR.contextMenu.create({
+    id: `${EXTENSION_ID}/context-menu/details`,
+    icons: [
+      {
+        icon: STATS_ICON,
+        label: "Характеристики существа",
+        filter: {
+          min: 1,
+          max: 1,
+          roles: ["GM"],
+          every: [hasBinding],
+        },
+      },
+    ],
+    embed: { url: DETAILS_URL, height: 360 },
+    onClick(context) {
+      const item = context.items[0];
+      if (item) rememberDetailsItem(item.id);
     },
   });
 }

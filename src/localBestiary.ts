@@ -1,13 +1,17 @@
 import { assetUrl } from "./assetUrl";
 import { rollDiceFormula } from "./dice";
 import type { LoadedStatblock } from "./parser";
-import type { AcData, HpData, SpeedData } from "./types";
+import type { AbilityData, AcData, HpData, SpeedData } from "./types";
 
 interface LocalEntry {
   name: string | null;
   ac: AcData | null;
   hp: { average: number | null; formula: string | null; raw: string } | null;
   speed: SpeedData | null;
+  ability?: AbilityData | null;
+  damageImmunities?: string | null;
+  conditionImmunities?: string | null;
+  damageVulnerabilities?: string | null;
 }
 
 export interface BestiarySuggestion {
@@ -26,7 +30,7 @@ let pending: Promise<Record<string, LocalEntry>> | null = null;
 function getDatabase(): Promise<Record<string, LocalEntry>> {
   if (cache) return Promise.resolve(cache);
   if (!pending) {
-    pending = fetch(assetUrl("data/bestiary.json?v=10"))
+    pending = fetch(assetUrl("data/bestiary.json?v=11"))
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json() as Promise<Record<string, LocalEntry>>;
@@ -68,6 +72,10 @@ function toLoaded(slug: string, entry: LocalEntry, url: string): LoadedStatblock
     ac: entry.ac,
     hp,
     speed: entry.speed,
+    ability: entry.ability ?? null,
+    damageImmunities: entry.damageImmunities ?? null,
+    conditionImmunities: entry.conditionImmunities ?? null,
+    damageVulnerabilities: entry.damageVulnerabilities ?? null,
     warnings: [],
     source: "local",
     url,

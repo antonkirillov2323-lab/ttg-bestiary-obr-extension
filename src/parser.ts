@@ -204,6 +204,10 @@ export function parseStatblockText(text: string, monsterName: string | null = nu
     ac: parseAc(acRaw),
     hp: parseHp(hpRaw),
     speed: parseSpeeds(speedRaw),
+    ability: null,
+    damageImmunities: null,
+    conditionImmunities: null,
+    damageVulnerabilities: null,
     warnings: [],
   };
 

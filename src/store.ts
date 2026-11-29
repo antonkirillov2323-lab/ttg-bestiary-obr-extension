@@ -1,5 +1,6 @@
 import OBR, { type Item } from "@owlbear-rodeo/sdk";
 import { clampHp, hpMaximum } from "./hp";
+import { syncTokenNames } from "./tokenNames";
 import {
   getStatblock,
   METADATA_KEY,
@@ -31,6 +32,10 @@ export function createStatblockData(
     ac: parsed.ac,
     hp: withCurrentHp(parsed.hp),
     speed: parsed.speed,
+    ability: parsed.ability,
+    damageImmunities: parsed.damageImmunities,
+    conditionImmunities: parsed.conditionImmunities,
+    damageVulnerabilities: parsed.damageVulnerabilities,
     manual,
     updatedAt: new Date().toISOString(),
   };
@@ -45,6 +50,7 @@ export async function saveStatblock(
       items[0].metadata[METADATA_KEY] = data;
     }
   });
+  await syncTokenNames();
 }
 
 export async function clearStatblock(itemId: string): Promise<void> {
@@ -53,6 +59,7 @@ export async function clearStatblock(itemId: string): Promise<void> {
       delete items[0].metadata[METADATA_KEY];
     }
   });
+  await syncTokenNames();
 }
 
 export async function getItemById(itemId: string): Promise<Item | null> {

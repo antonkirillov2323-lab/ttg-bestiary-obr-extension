@@ -200,6 +200,10 @@ function assembleData(manual: boolean): StatblockData {
     speed: fields.speed.value.trim()
       ? { raw: fields.speed.value.trim(), parts: [{ label: "", value: fields.speed.value.trim() }] }
       : null,
+    ability: currentData?.ability ?? null,
+    damageImmunities: currentData?.damageImmunities ?? null,
+    conditionImmunities: currentData?.conditionImmunities ?? null,
+    damageVulnerabilities: currentData?.damageVulnerabilities ?? null,
     warnings: [],
   };
 
