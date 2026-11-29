@@ -89,5 +89,6 @@ assert.equal(
   }),
   true,
 );
+assert.equal(isStatblockData({ ...legacyStatblock, version: 2 }), true);
 
 console.log("smoke: ok");
