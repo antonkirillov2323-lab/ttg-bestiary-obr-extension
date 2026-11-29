@@ -73,6 +73,11 @@ async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null>
     .backgroundColor(hpColor(current, maximum))
     .backgroundOpacity(0.94)
     .cornerRadius(sceneDpi / 25)
+    // Owlbear keeps labels at a constant screen size by scaling them with
+    // 1 / viewportScale. Pin both bounds so badges behave as scene elements:
+    // they shrink when the GM zooms out instead of staying pixel-sized.
+    .maxViewScale(1)
+    .minViewScale(1)
     .pointerWidth(0)
     .pointerHeight(0)
     .position({
@@ -114,6 +119,8 @@ function needsUpdate(existing: Item, desired: Label): boolean {
     label.style?.backgroundColor !== desired.style.backgroundColor ||
     label.style?.backgroundOpacity !== desired.style.backgroundOpacity ||
     label.style?.cornerRadius !== desired.style.cornerRadius ||
+    label.style?.maxViewScale !== desired.style.maxViewScale ||
+    label.style?.minViewScale !== desired.style.minViewScale ||
     label.position.x !== desired.position.x ||
     label.position.y !== desired.position.y ||
     label.visible !== desired.visible ||
