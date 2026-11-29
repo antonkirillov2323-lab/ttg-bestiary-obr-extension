@@ -35,9 +35,11 @@ function hpColor(current: number | null, maximum: number | null): string {
 }
 
 /**
- * HP badges are real Owlbear scene items attached to their token. The renderer
- * therefore pans, zooms and culls them with the scene: no fullscreen layer, no
- * polling transforms and no jitter while moving the viewport.
+ * HP badges are real Owlbear scene items attached to their token. Their stored
+ * position is an absolute world point just below the token; Owlbear preserves
+ * that relative offset when the token moves. The renderer therefore pans,
+ * zooms and culls them with the scene: no fullscreen layer, no polling
+ * transforms and no jitter while moving the viewport.
  */
 async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null> {
   const data = getStatblock(item);
@@ -46,7 +48,7 @@ async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null>
   const bounds = await OBR.scene.items.getItemBounds([item.id]);
   const height = Math.max(sceneDpi / 2, bounds.max.y - bounds.min.y);
   const centerX = (bounds.min.x + bounds.max.x) / 2;
-  const centerY = (bounds.min.y + bounds.max.y) / 2;
+  const tokenBottom = Math.max(bounds.max.y, item.position.y + height / 2);
 
   const current = hpCurrent(data.hp);
   const maximum = hpMaximum(data.hp);
@@ -66,6 +68,7 @@ async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null>
     .fontWeight(800)
     .lineHeight(1.1)
     .padding(sceneDpi / 50)
+    .pointerDirection("UP")
     .textAlign("CENTER")
     .textAlignVertical("MIDDLE")
     .fillColor("#ffffff")
@@ -80,9 +83,12 @@ async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null>
     .minViewScale(1)
     .pointerWidth(0)
     .pointerHeight(0)
+    // Attached items store their position in world coordinates: Owlbear keeps
+    // the relative offset in sync when the token moves. A relative offset here
+    // would pin every badge near the scene origin instead of its token.
     .position({
-      x: centerX - item.position.x,
-      y: centerY - item.position.y + height / 2 + sceneDpi / 15,
+      x: centerX,
+      y: tokenBottom + sceneDpi / 15,
     })
     .attachedTo(item.id)
     .disableAttachmentBehavior(["SCALE", "ROTATION"])
@@ -121,6 +127,7 @@ function needsUpdate(existing: Item, desired: Label): boolean {
     label.style?.cornerRadius !== desired.style.cornerRadius ||
     label.style?.maxViewScale !== desired.style.maxViewScale ||
     label.style?.minViewScale !== desired.style.minViewScale ||
+    label.style?.pointerDirection !== desired.style.pointerDirection ||
     label.position.x !== desired.position.x ||
     label.position.y !== desired.position.y ||
     label.visible !== desired.visible ||
