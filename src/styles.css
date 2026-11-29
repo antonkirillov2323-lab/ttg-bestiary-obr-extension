@@ -166,6 +166,48 @@ body.obr-panel-root {
   color: #fecaca;
 }
 
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: -6px 0 14px;
+}
+
+.suggestions:empty {
+  display: none;
+}
+
+.panel button.suggestion {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border-color: #334155;
+  background: #111827;
+  text-align: left;
+}
+
+.panel button.suggestion:hover {
+  border-color: #38bdf8;
+  background: #1e293b;
+}
+
+.suggestion__name {
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.suggestion__meta {
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 500;
+}
+
 /* GM badge overlay: the iframe itself never captures pointer events. */
 body.obr-overlay-root {
   overflow: hidden;
@@ -176,6 +218,52 @@ body.obr-overlay-root {
   position: fixed;
   inset: 0;
   pointer-events: none;
+}
+
+/* Always-visible HP bar under each bound token. GM-only and click-through. */
+.obr-gm-hpbar {
+  --hp-color: #4ade80;
+  position: fixed;
+  z-index: 2147482999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 13px;
+  min-width: 54px;
+  border: 1px solid rgb(15 23 42 / 85%);
+  border-radius: 999px;
+  background: rgb(15 23 42 / 88%);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 55%);
+  overflow: hidden;
+  pointer-events: none;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.obr-gm-hpbar.is-mid {
+  --hp-color: #fbbf24;
+}
+
+.obr-gm-hpbar.is-low {
+  --hp-color: #f87171;
+}
+
+.obr-gm-hpbar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--hp-color);
+  transition: width 120ms linear;
+}
+
+.obr-gm-hpbar__label {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 95%);
 }
 
 .obr-gm-badge {

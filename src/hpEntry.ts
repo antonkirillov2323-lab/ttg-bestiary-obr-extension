@@ -1,6 +1,6 @@
 import "./styles.css";
 import OBR from "@owlbear-rodeo/sdk";
-import { applyHpDelta, hpCurrent, hpMaximum, parseHpInput } from "./hp";
+import { hpCurrent, hpMaximum, parseHpInput } from "./hp";
 import { getItemById, updateCurrentHp } from "./store";
 import { getStatblock, HP_MODAL_ID, type HpData } from "./types";
 
@@ -12,8 +12,6 @@ const nowNode = document.querySelector<HTMLElement>("#hp-now");
 const input = document.querySelector<HTMLInputElement>("#hp-input");
 const status = document.querySelector<HTMLElement>("#hp-status");
 const applyButton = document.querySelector<HTMLButtonElement>("#hp-apply");
-const decButton = document.querySelector<HTMLButtonElement>("#hp-dec");
-const incButton = document.querySelector<HTMLButtonElement>("#hp-inc");
 const fullButton = document.querySelector<HTMLButtonElement>("#hp-full");
 const closeButton = document.querySelector<HTMLButtonElement>("#hp-close");
 
@@ -26,7 +24,7 @@ function setStatus(message: string, kind: StatusKind = "info"): void {
 }
 
 function setBusy(busy: boolean): void {
-  for (const button of [applyButton, decButton, incButton, fullButton]) {
+  for (const button of [applyButton, fullButton]) {
     if (button) button.disabled = busy;
   }
 }
@@ -84,12 +82,6 @@ input?.addEventListener("keydown", (event) => {
   if (event.key !== "Enter") return;
   event.preventDefault();
   void applyRaw();
-});
-decButton?.addEventListener("click", () => {
-  void change((hp) => applyHpDelta(hpCurrent(hp), hpMaximum(hp), -1));
-});
-incButton?.addEventListener("click", () => {
-  void change((hp) => applyHpDelta(hpCurrent(hp), hpMaximum(hp), 1));
 });
 fullButton?.addEventListener("click", () => {
   void change((hp) => hpMaximum(hp));

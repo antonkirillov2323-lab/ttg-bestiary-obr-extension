@@ -3,7 +3,12 @@ import OBR, { type Item } from "@owlbear-rodeo/sdk";
 import { getProxyTemplate, setProxyTemplate } from "./config";
 import { rollDiceFormula } from "./dice";
 import { clampHp, hpCurrent as currentHp } from "./hp";
-import { findLocalStatblock } from "./localBestiary";
+import {
+  findLocalStatblock,
+  findLocalStatblockBySlug,
+  searchBestiary,
+  type BestiarySuggestion,
+} from "./localBestiary";
 import { loadStatblock, type LoadedStatblock } from "./parser";
 import {
   clearStatblock,
@@ -26,6 +31,8 @@ function element<T extends HTMLElement>(id: string): T {
 
 const fields = {
   targetName: element("target-name"),
+  search: element<HTMLInputElement>("search"),
+  suggestions: element("suggestions"),
   url: element<HTMLInputElement>("url"),
   name: element<HTMLInputElement>("name"),
   ac: element<HTMLInputElement>("ac"),
@@ -58,6 +65,86 @@ function optionalNumber(input: HTMLInputElement): number | null {
   if (!raw) return null;
   const value = Number(raw.replace(",", "."));
   return Number.isFinite(value) ? value : null;
+}
+
+let suggestionGeneration = 0;
+
+function createSuggestionButton(suggestion: BestiarySuggestion): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "suggestion";
+  button.dataset.slug = suggestion.slug;
+
+  const name = document.createElement("span");
+  name.className = "suggestion__name";
+  name.textContent = suggestion.name;
+
+  const meta = document.createElement("span");
+  meta.className = "suggestion__meta";
+  meta.textContent = [
+    suggestion.ac !== null ? `AC ${suggestion.ac}` : null,
+    suggestion.hpAverage !== null ? `HP ${suggestion.hpAverage}` : null,
+    suggestion.speed,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  button.append(name, meta);
+  return button;
+}
+
+async function updateSuggestions(): Promise<void> {
+  const query = fields.search.value.trim();
+  const generation = ++suggestionGeneration;
+
+  if (query.length < 2) {
+    fields.suggestions.replaceChildren();
+    return;
+  }
+
+  setStatus("Ищем существо в бестиарии…");
+  try {
+    const results = await searchBestiary(query, 8);
+    if (generation !== suggestionGeneration) return;
+
+    if (results.length === 0) {
+      fields.suggestions.replaceChildren();
+      setStatus("Ничего не найдено. Попробуйте другое название.", "error");
+      return;
+    }
+
+    fields.suggestions.replaceChildren(...results.map(createSuggestionButton));
+    setStatus(`Найдено ${results.length}. Выберите существо под строкой.`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    setStatus(`Не удалось прочитать встроенную базу: ${message}`, "error");
+  }
+}
+
+async function applySuggestion(slug: string): Promise<void> {
+  suggestionGeneration += 1;
+  fields.suggestions.replaceChildren();
+  setStatus("Загружаем выбранное существо…");
+
+  try {
+    const loaded = await findLocalStatblockBySlug(slug);
+    if (!loaded) {
+      setStatus("Существо не найдено во встроенной базе.", "error");
+      return;
+    }
+
+    const data = createStatblockData(loaded, loaded.url, false);
+    fillForm(data);
+    fields.search.value = data.monsterName ?? slug.replace(/_/g, " ");
+
+    const rolled = data.hp?.rolled !== null && data.hp?.rolled !== undefined
+      ? ` HP после броска: ${data.hp.rolled}.`
+      : "";
+    await persist(data, `Существо привязано к токену.${rolled}`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    setStatus(`Не удалось привязать существо: ${message}`, "error");
+  }
 }
 
 function fillForm(data: StatblockData): void {
@@ -215,19 +302,39 @@ async function initialize(): Promise<void> {
 
   fields.targetName.textContent = targetItem.name;
   currentData = getStatblock(targetItem);
-  if (currentData) fillForm(currentData);
+  if (currentData) {
+    fillForm(currentData);
+    fields.search.value = currentData.monsterName ?? "";
+  }
 
   if (mode === "refresh" && currentData?.url) {
     await loadFromUrl(currentData.url, false);
   } else if (currentData) {
-    setStatus("Текущие данные загружены. Измените значения или нажмите «Загрузить» для обновления.");
+    setStatus("Текущие данные загружены. Измените значения или нажмите «Сохранить вручную».");
   } else {
-    setStatus("Вставьте URL страницы монстра и нажмите «Загрузить».");
+    setStatus("Введите название существа — под строкой появятся подсказки из бестиария.");
   }
 }
 
-element("load").addEventListener("click", () => {
-  void loadFromUrl(fields.url.value.trim(), true);
+fields.search.addEventListener("input", () => {
+  void updateSuggestions();
+});
+fields.search.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    const first = fields.suggestions.querySelector<HTMLButtonElement>("button.suggestion");
+    if (first?.dataset.slug) void applySuggestion(first.dataset.slug);
+    return;
+  }
+  if (event.key === "Escape") {
+    fields.suggestions.replaceChildren();
+    suggestionGeneration += 1;
+  }
+});
+fields.suggestions.addEventListener("click", (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button.suggestion");
+  const slug = button?.dataset.slug;
+  if (slug) void applySuggestion(slug);
 });
 element("save").addEventListener("click", () => {
   void persist(assembleData(true), "Значения сохранены вручную.");
@@ -242,11 +349,6 @@ element("close").addEventListener("click", () => {
   void OBR.modal.close(FORM_MODAL_ID);
 });
 fields.proxy.addEventListener("change", () => setProxyTemplate(fields.proxy.value));
-fields.url.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    void loadFromUrl(fields.url.value.trim(), true);
-  }
-});
 
 OBR.onReady(() => {
   void initialize();

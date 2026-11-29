@@ -11,12 +11,13 @@
       <p class="muted">Токен: <span id="target-name">—</span></p>
 
       <label>
-        URL страницы монстра
-        <input id="url" type="url" placeholder="https://5e14.ttg.club/bestiary/giant_fly" />
+        Название существа из бестиария TTG Club
+        <input id="search" type="search" autocomplete="off" placeholder="Например: Зомби, Гоблин, Дракон" />
       </label>
+      <div id="suggestions" class="suggestions" aria-live="polite"></div>
+      <input id="url" type="hidden" />
 
       <div class="row">
-        <button id="load" type="button">Загрузить и привязать</button>
         <button id="reroll" class="secondary" type="button">Перебросить HP</button>
       </div>
 
@@ -66,10 +67,11 @@
         <input id="proxy" type="text" placeholder="https://example.com/proxy?url={url}" />
       </label>
       <p class="muted small">
-        Если парсер не распознал нестандартную вёрстку, поправьте поля выше и нажмите
-        «Сохранить вручную». Формула поддерживает форматы <code>XdY±Z</code>,
-        <code>3к10 + 3</code>, <code>2d6-1</code>. Текущее HP на бейдже можно
-        менять числом или прибавкой/вычитанием: <code>+2</code>, <code>-2</code>.
+        Введите название — под строкой появятся подсказки из встроенной базы TTG Club.
+        Выбор подсказки сразу привязывает существо к токену. Поля ниже можно поправить
+        вручную и нажать «Сохранить вручную». Формула поддерживает <code>XdY±Z</code>,
+        <code>3к10 + 3</code>, <code>2d6-1</code>. Текущие HP меняются числом или
+        прибавкой/вычитанием: <code>+2</code>, <code>-2</code>.
       </p>
 
       <pre id="status" class="status" data-kind="info"></pre>

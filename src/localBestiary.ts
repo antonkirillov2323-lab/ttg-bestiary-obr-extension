@@ -10,13 +10,23 @@ interface LocalEntry {
   speed: SpeedData | null;
 }
 
+export interface BestiarySuggestion {
+  slug: string;
+  name: string;
+  url: string;
+  ac: number | null;
+  hpAverage: number | null;
+  hpFormula: string | null;
+  speed: string | null;
+}
+
 let cache: Record<string, LocalEntry> | null = null;
 let pending: Promise<Record<string, LocalEntry>> | null = null;
 
 function getDatabase(): Promise<Record<string, LocalEntry>> {
   if (cache) return Promise.resolve(cache);
   if (!pending) {
-    pending = fetch(assetUrl("data/bestiary.json?v=6"))
+    pending = fetch(assetUrl("data/bestiary.json?v=10"))
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json() as Promise<Record<string, LocalEntry>>;
@@ -33,6 +43,37 @@ function getDatabase(): Promise<Record<string, LocalEntry>> {
   return pending;
 }
 
+function normalize(value: string): string {
+  return value
+    .toLocaleLowerCase("ru-RU")
+    .replace(/ё/g, "е")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function toLoaded(slug: string, entry: LocalEntry, url: string): LoadedStatblock {
+  const rolled = entry.hp?.formula ? rollDiceFormula(entry.hp.formula)?.total ?? null : null;
+  const hp: HpData | null = entry.hp
+    ? {
+        average: entry.hp.average,
+        formula: entry.hp.formula,
+        raw: entry.hp.raw,
+        rolled: rolled ?? entry.hp.average,
+      }
+    : null;
+
+  return {
+    monsterName: entry.name || slug,
+    ac: entry.ac,
+    hp,
+    speed: entry.speed,
+    warnings: [],
+    source: "local",
+    url,
+  };
+}
+
 export function bestiarySlug(url: string): string | null {
   try {
     const parsed = new URL(url);
@@ -45,34 +86,73 @@ export function bestiarySlug(url: string): string | null {
   }
 }
 
+function statblockUrl(slug: string): string {
+  return `https://5e14.ttg.club/bestiary/${encodeURIComponent(slug)}`;
+}
+
+/** Looks up a monster by its slug in the bundled TTG Club database. */
+export async function findLocalStatblockBySlug(slug: string): Promise<LoadedStatblock | null> {
+  const entry = (await getDatabase())[slug];
+  return entry ? toLoaded(slug, entry, statblockUrl(slug)) : null;
+}
+
 /**
- * Looks up a monster in the bundled database so binding works without any
- * cross-origin request (and therefore without CORS or a proxy).
+ * Looks up a monster by a 5e14.ttg.club URL so older bindings keep refreshing.
  */
 export async function findLocalStatblock(url: string): Promise<LoadedStatblock | null> {
   const slug = bestiarySlug(url);
-  if (!slug) return null;
+  return slug ? findLocalStatblockBySlug(slug) : null;
+}
 
-  const entry = (await getDatabase())[slug];
-  if (!entry) return null;
+/**
+ * Name suggestions over the bundled TTG Club bestiary. No CORS, no proxy and
+ * no typing a URL: the GM enters a name and picks a creature from the list.
+ */
+export async function searchBestiary(query: string, limit = 8): Promise<BestiarySuggestion[]> {
+  const normalizedQuery = normalize(query);
+  if (!normalizedQuery) return [];
 
-  const rolled = entry.hp?.formula ? rollDiceFormula(entry.hp.formula)?.total ?? null : null;
-  const hp: HpData | null = entry.hp
-    ? {
-        average: entry.hp.average,
-        formula: entry.hp.formula,
-        raw: entry.hp.raw,
-        rolled: rolled ?? entry.hp.average,
-      }
-    : null;
+  const terms = normalizedQuery.split(" ").filter(Boolean);
+  const database = await getDatabase();
 
-  return {
-    monsterName: entry.name,
-    ac: entry.ac,
-    hp,
-    speed: entry.speed,
-    warnings: [],
-    source: "local",
-    url,
-  };
+  const scored: Array<{ slug: string; entry: LocalEntry; score: number }> = [];
+  for (const [slug, entry] of Object.entries(database)) {
+    const name = normalize(entry.name ?? "");
+    const slugText = normalize(slug);
+    const haystack = `${name} ${slugText}`;
+
+    let score = 0;
+    if (name === normalizedQuery || slugText === normalizedQuery) {
+      score = 1000;
+    } else if (name.startsWith(normalizedQuery)) {
+      score = 650;
+    } else if (slugText.startsWith(normalizedQuery.replace(/ /g, "_"))) {
+      score = 600;
+    } else if (name.includes(normalizedQuery)) {
+      score = 400;
+    } else if (terms.every((term) => haystack.includes(term))) {
+      score = 260;
+    } else if (terms.some((term) => haystack.includes(term))) {
+      score = 100;
+    }
+    if (score === 0) continue;
+
+    scored.push({ slug, entry, score });
+  }
+
+  scored.sort(
+    (a, b) =>
+      b.score - a.score ||
+      (a.entry.name ?? a.slug).localeCompare(b.entry.name ?? b.slug, "ru"),
+  );
+
+  return scored.slice(0, limit).map(({ slug, entry }) => ({
+    slug,
+    name: entry.name ?? slug,
+    url: statblockUrl(slug),
+    ac: entry.ac?.value ?? null,
+    hpAverage: entry.hp?.average ?? null,
+    hpFormula: entry.hp?.formula ?? null,
+    speed: entry.speed?.raw ?? null,
+  }));
 }

@@ -23,8 +23,11 @@ const ICONS = {
 interface Placement {
   item: Item;
   data: StatblockData;
-  left: number;
-  top: number;
+  badgeLeft: number;
+  badgeTop: number;
+  barLeft: number;
+  barTop: number;
+  barWidth: number;
   selected: boolean;
 }
 
@@ -99,14 +102,51 @@ function hpValueElement(hp: HpData | null): HTMLElement {
   return value;
 }
 
+function createHpBar(placement: Placement): HTMLElement {
+  const current = hpCurrent(placement.data.hp);
+  const maximum = hpMaximum(placement.data.hp);
+  const ratio =
+    current !== null && maximum !== null && maximum > 0
+      ? Math.max(0, Math.min(100, (current / maximum) * 100))
+      : 0;
+
+  const bar = document.createElement("div");
+  bar.className = "obr-gm-hpbar";
+  if (ratio <= 25) bar.classList.add("is-low");
+  else if (ratio <= 50) bar.classList.add("is-mid");
+  bar.dataset.left = String(placement.barLeft);
+  bar.dataset.top = String(placement.barTop);
+  bar.style.left = `${placement.barLeft}px`;
+  bar.style.top = `${placement.barTop}px`;
+  bar.style.width = `${placement.barWidth}px`;
+  bar.title = current === null
+    ? "Хиты не найдены"
+    : `Текущие HP: ${current}${maximum === null ? "" : ` из ${maximum}`}`;
+
+  const fill = document.createElement("div");
+  fill.className = "obr-gm-hpbar__fill";
+  fill.style.width = `${ratio}%`;
+
+  const label = document.createElement("span");
+  label.className = "obr-gm-hpbar__label";
+  label.textContent = current === null
+    ? "—"
+    : maximum === null
+      ? String(current)
+      : `${current} / ${maximum}`;
+
+  bar.append(fill, label);
+  return bar;
+}
+
 function createBadge(placement: Placement): HTMLElement {
   const { data, item } = placement;
   const badge = document.createElement("div");
   badge.className = `obr-gm-badge${placement.selected ? " is-selected" : ""}`;
-  badge.dataset.left = String(placement.left);
-  badge.dataset.top = String(placement.top);
-  badge.style.left = `${placement.left}px`;
-  badge.style.top = `${placement.top}px`;
+  badge.dataset.left = String(placement.badgeLeft);
+  badge.dataset.top = String(placement.badgeTop);
+  badge.style.left = `${placement.badgeLeft}px`;
+  badge.style.top = `${placement.badgeTop}px`;
 
   const name = document.createElement("div");
   name.className = "obr-gm-badge__name";
@@ -194,31 +234,35 @@ export function setupGmOverlay(): () => void {
     if (!root) return;
 
     const boundItems = items.filter((item) => getStatblock(item));
-    const showAll = getShowAllBadges();
-    const visible = showAll
-      ? boundItems
-      : boundItems.filter((item) => selection.has(item.id));
-
-    if (visible.length === 0) {
+    if (boundItems.length === 0) {
       root.replaceChildren();
       return;
     }
 
+    // HP bars are always shown for every bound token. The detailed badge is
+    // only added for the selection unless "show all" is enabled.
     const placements = await Promise.all(
-      visible.map(async (item): Promise<Placement | null> => {
+      boundItems.map(async (item): Promise<Placement | null> => {
         const data = getStatblock(item);
         if (!data) return null;
         try {
           const bounds = await OBR.scene.items.getItemBounds([item.id]);
-          const screen = await OBR.viewport.transformPoint({
-            x: bounds.max.x,
-            y: bounds.min.y,
-          });
+          const [badgePoint, bottomLeft, bottomRight] = await Promise.all([
+            OBR.viewport.transformPoint({ x: bounds.max.x, y: bounds.min.y }),
+            OBR.viewport.transformPoint({ x: bounds.min.x, y: bounds.max.y }),
+            OBR.viewport.transformPoint({ x: bounds.max.x, y: bounds.max.y }),
+          ]);
+          const tokenWidth = Math.abs(bottomRight.x - bottomLeft.x);
+          const barWidth = Math.max(54, Math.min(220, tokenWidth));
+          const barCenterX = (bottomLeft.x + bottomRight.x) / 2;
           return {
             item,
             data,
-            left: screen.x + 12,
-            top: screen.y - 12,
+            badgeLeft: badgePoint.x + 12,
+            badgeTop: badgePoint.y - 12,
+            barLeft: barCenterX - barWidth / 2,
+            barTop: Math.max(bottomLeft.y, bottomRight.y) + 10,
+            barWidth,
             selected: selection.has(item.id),
           };
         } catch {
@@ -229,26 +273,24 @@ export function setupGmOverlay(): () => void {
 
     if (generation !== renderGeneration || !active || !root) return;
 
-    const badges = placements
-      .filter((placement): placement is Placement => placement !== null)
-      .map(createBadge);
+    const showAllBadges = getShowAllBadges();
+    const nodes: HTMLElement[] = [];
+    for (const placement of placements) {
+      if (!placement) continue;
+      nodes.push(createHpBar(placement));
+      if (showAllBadges || placement.selected) nodes.push(createBadge(placement));
+    }
 
-    root.replaceChildren(...badges);
+    root.replaceChildren(...nodes);
 
-    // Clamp after layout so badge size is known.
-    for (const badge of badges) {
-      const wantedLeft = Number(badge.dataset.left ?? 0);
-      const wantedTop = Number(badge.dataset.top ?? 0);
-      const left = Math.max(
-        8,
-        Math.min(wantedLeft, window.innerWidth - badge.offsetWidth - 8),
-      );
-      const top = Math.max(
-        8,
-        Math.min(wantedTop, window.innerHeight - badge.offsetHeight - 8),
-      );
-      badge.style.left = `${left}px`;
-      badge.style.top = `${top}px`;
+    // Clamp after layout so each element size is known.
+    for (const node of nodes) {
+      const wantedLeft = Number(node.dataset.left ?? 0);
+      const wantedTop = Number(node.dataset.top ?? 0);
+      const left = Math.max(8, Math.min(wantedLeft, window.innerWidth - node.offsetWidth - 8));
+      const top = Math.max(8, Math.min(wantedTop, window.innerHeight - node.offsetHeight - 8));
+      node.style.left = `${left}px`;
+      node.style.top = `${top}px`;
     }
   }
 

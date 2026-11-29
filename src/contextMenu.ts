@@ -1,6 +1,6 @@
 import OBR, { type KeyFilter } from "@owlbear-rodeo/sdk";
 import { assetUrl } from "./assetUrl";
-import { applyHpDelta, hpCurrent, hpMaximum } from "./hp";
+import { hpMaximum } from "./hp";
 import { clearStatblock, updateCurrentHp } from "./store";
 import {
   EXTENSION_ID,
@@ -51,7 +51,7 @@ export function setupContextMenu(): void {
     icons: [
       {
         icon: LINK_ICON,
-        label: "Вставить ссылку из бестиария (5e14.ttg.club)",
+        label: "Найти существо в бестиарии…",
         filter: {
           min: 1,
           max: 1,
@@ -125,52 +125,6 @@ export function setupContextMenu(): void {
     onClick(context) {
       const item = context.items[0];
       if (item) openHpForm(item.id);
-    },
-  });
-
-  OBR.contextMenu.create({
-    id: `${EXTENSION_ID}/context-menu/hp-dec`,
-    icons: [
-      {
-        icon: HEART_ICON,
-        label: "Текущие HP: −1",
-        filter: {
-          min: 1,
-          max: 1,
-          roles: ["GM"],
-          every: [hasBinding],
-        },
-      },
-    ],
-    async onClick(context) {
-      const item = context.items[0];
-      if (!item) return;
-      await updateCurrentHp(item.id, (hp) =>
-        applyHpDelta(hpCurrent(hp), hpMaximum(hp), -1),
-      );
-    },
-  });
-
-  OBR.contextMenu.create({
-    id: `${EXTENSION_ID}/context-menu/hp-inc`,
-    icons: [
-      {
-        icon: HEART_ICON,
-        label: "Текущие HP: +1",
-        filter: {
-          min: 1,
-          max: 1,
-          roles: ["GM"],
-          every: [hasBinding],
-        },
-      },
-    ],
-    async onClick(context) {
-      const item = context.items[0];
-      if (!item) return;
-      await updateCurrentHp(item.id, (hp) =>
-        applyHpDelta(hpCurrent(hp), hpMaximum(hp), 1),
-      );
     },
   });
 

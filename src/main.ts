@@ -1,7 +1,6 @@
 import "./styles.css";
 import OBR from "@owlbear-rodeo/sdk";
 import { assetUrl } from "./assetUrl";
-import { getShowAllBadges } from "./config";
 import { setupContextMenu } from "./contextMenu";
 import { getStatblock, OVERLAY_MODAL_ID } from "./types";
 
@@ -23,9 +22,9 @@ async function closeOverlay(): Promise<void> {
 }
 
 /**
- * The overlay is only useful while at least one bound token is visible.
- * Keeping an empty full-screen modal open looks like a blank screen over the
- * room, so open it lazily and close it again as soon as nothing is shown.
+ * The overlay carries the always-visible GM HP bars. It stays open whenever
+ * the scene has at least one bound token, so the bars do not depend on the
+ * current selection. Players never open it.
  */
 async function syncOverlay(isGm: boolean, overlayOpen: boolean): Promise<boolean> {
   if (!isGm) {
@@ -33,21 +32,14 @@ async function syncOverlay(isGm: boolean, overlayOpen: boolean): Promise<boolean
     return false;
   }
 
-  const [items, selected] = await Promise.all([
-    OBR.scene.items.getItems(),
-    OBR.player.getSelection(),
-  ]);
-  const showAll = getShowAllBadges();
-  const selection = new Set(selected ?? []);
-  const hasVisibleBadge = items.some(
-    (item) => getStatblock(item) !== null && (showAll || selection.has(item.id)),
-  );
+  const items = await OBR.scene.items.getItems();
+  const hasBoundToken = items.some((item) => getStatblock(item) !== null);
 
-  if (hasVisibleBadge && !overlayOpen) {
+  if (hasBoundToken && !overlayOpen) {
     await openOverlay();
     return true;
   }
-  if (!hasVisibleBadge && overlayOpen) {
+  if (!hasBoundToken && overlayOpen) {
     await closeOverlay();
     return false;
   }
