@@ -59,10 +59,12 @@ function openExternal(url: string): void {
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return;
 
   try {
-    const opened = window.open(parsed.toString(), "_blank", "noopener,noreferrer");
-    if (opened) return;
+    // Browsers return null for `noopener` popups even when the tab did open,
+    // so the return value cannot be used to decide whether to fall back.
+    window.open(parsed.toString(), "_blank", "noopener,noreferrer");
+    return;
   } catch {
-    // Some embedded browsers block window.open; fall back to an anchor click.
+    // Some embedded browsers reject window.open; fall back to an anchor click.
   }
 
   const anchor = document.createElement("a");
