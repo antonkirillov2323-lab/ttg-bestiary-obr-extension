@@ -1,9 +1,21 @@
 import OBR, { type Item } from "@owlbear-rodeo/sdk";
+import { clampHp, hpMaximum } from "./hp";
 import {
   METADATA_KEY,
+  type HpData,
   type ParsedStatblock,
   type StatblockData,
 } from "./types";
+
+function withCurrentHp(hp: HpData | null): HpData | null {
+  if (!hp) return null;
+  const maximum = hpMaximum(hp);
+  const current = hp.current ?? maximum;
+  return {
+    ...hp,
+    current: current === null ? null : clampHp(current, maximum),
+  };
+}
 
 /** Converts parser output into the object persisted in token metadata. */
 export function createStatblockData(
@@ -16,7 +28,7 @@ export function createStatblockData(
     url,
     monsterName: parsed.monsterName,
     ac: parsed.ac,
-    hp: parsed.hp,
+    hp: withCurrentHp(parsed.hp),
     speed: parsed.speed,
     manual,
     updatedAt: new Date().toISOString(),

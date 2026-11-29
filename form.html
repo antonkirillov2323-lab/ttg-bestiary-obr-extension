@@ -21,11 +21,11 @@
       </div>
 
       <div class="grid">
-        <label>
+        <label class="wide">
           Имя монстра
           <input id="name" type="text" />
         </label>
-        <label>
+        <label class="wide">
           Класс брони (AC)
           <input id="ac" type="number" min="0" max="99" />
         </label>
@@ -34,18 +34,22 @@
           <input id="ac-detail" type="text" placeholder="натуральный панцирь" />
         </label>
         <label>
-          HP после броска
+          HP после броска (максимум)
           <input id="hp-rolled" type="number" min="0" />
+        </label>
+        <label>
+          Текущее HP
+          <input id="hp-current" type="number" min="0" />
         </label>
         <label>
           Формула HP
           <input id="hp-formula" type="text" placeholder="3к10 + 3" />
         </label>
-        <label>
+        <label class="wide">
           Среднее HP
           <input id="hp-average" type="number" min="0" />
         </label>
-        <label>
+        <label class="wide">
           Скорость
           <input id="speed" type="text" placeholder="30 фт., летая 60 фт." />
         </label>
@@ -64,7 +68,8 @@
       <p class="muted small">
         Если парсер не распознал нестандартную вёрстку, поправьте поля выше и нажмите
         «Сохранить вручную». Формула поддерживает форматы <code>XdY±Z</code>,
-        <code>3к10 + 3</code>, <code>2d6-1</code>.
+        <code>3к10 + 3</code>, <code>2d6-1</code>. Текущее HP на бейдже можно
+        менять числом или прибавкой/вычитанием: <code>+2</code>, <code>-2</code>.
       </p>
 
       <pre id="status" class="status" data-kind="info"></pre>

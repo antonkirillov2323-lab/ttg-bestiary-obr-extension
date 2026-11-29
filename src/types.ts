@@ -18,6 +18,8 @@ export interface HpData {
   average: number | null;
   formula: string | null;
   rolled: number | null;
+  /** Current HP tracked by the GM. Missing on tokens saved by older versions. */
+  current?: number | null;
   raw: string;
 }
 
@@ -69,6 +71,9 @@ function isHpData(value: unknown): value is HpData {
     (value.average === null || typeof value.average === "number") &&
     (value.formula === null || typeof value.formula === "string") &&
     (value.rolled === null || typeof value.rolled === "number") &&
+    (value.current === undefined ||
+      value.current === null ||
+      typeof value.current === "number") &&
     typeof value.raw === "string"
   );
 }

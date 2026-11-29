@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { parseDiceFormula, rollDiceFormula } from "../src/dice";
+import { applyHpDelta, hpCurrent, hpMaximum, parseHpInput } from "../src/hp";
 import { parseStatblockText } from "../src/parser";
+import type { HpData } from "../src/types";
 
 const standard = parseStatblockText(
   ["Класс доспеха11", "Хиты19 (3к10 + 3)", "Скорость30 фт., летая 60 фт."].join("\n"),
@@ -43,5 +45,27 @@ for (let i = 0; i < 50; i += 1) {
   assert.ok(roll);
   assert.ok(roll.total >= 6 && roll.total <= 33, `unexpected roll ${roll.total}`);
 }
+
+const hp: HpData = {
+  average: 10,
+  formula: "3к6",
+  rolled: 18,
+  current: 10,
+  raw: "10 (3к6)",
+};
+assert.equal(hpMaximum(hp), 18);
+assert.equal(hpCurrent(hp), 10);
+assert.equal(hpCurrent({ ...hp, current: undefined }), 18);
+assert.equal(parseHpInput("12", 10, 18)?.value, 12);
+assert.equal(parseHpInput("+2", 10, 18)?.value, 12);
+assert.equal(parseHpInput("-2", 10, 18)?.value, 8);
+assert.equal(parseHpInput("−2", 10, 18)?.value, 8);
+assert.equal(parseHpInput("+20", 10, 18)?.value, 18);
+assert.equal(parseHpInput("-20", 10, 18)?.value, 0);
+assert.equal(parseHpInput("0", 10, 18)?.value, 0);
+assert.equal(parseHpInput("abc", 10, 18), null);
+assert.equal(applyHpDelta(10, 18, -1), 9);
+assert.equal(applyHpDelta(0, 18, -1), 0);
+assert.equal(applyHpDelta(18, 18, 1), 18);
 
 console.log("smoke: ok");

@@ -2,6 +2,7 @@ import "./styles.css";
 import OBR, { type Item } from "@owlbear-rodeo/sdk";
 import { getProxyTemplate, setProxyTemplate } from "./config";
 import { rollDiceFormula } from "./dice";
+import { clampHp, hpCurrent as currentHp } from "./hp";
 import { findLocalStatblock } from "./localBestiary";
 import { loadStatblock, type LoadedStatblock } from "./parser";
 import {
@@ -32,6 +33,7 @@ const fields = {
   hpAverage: element<HTMLInputElement>("hp-average"),
   hpFormula: element<HTMLInputElement>("hp-formula"),
   hpRolled: element<HTMLInputElement>("hp-rolled"),
+  hpCurrent: element<HTMLInputElement>("hp-current"),
   speed: element<HTMLInputElement>("speed"),
   proxy: element<HTMLInputElement>("proxy"),
   status: element("status"),
@@ -72,6 +74,7 @@ function fillForm(data: StatblockData): void {
   fields.hpRolled.value = data.hp?.rolled !== null && data.hp?.rolled !== undefined
     ? String(data.hp.rolled)
     : "";
+  fields.hpCurrent.value = data.hp ? String(currentHp(data.hp) ?? "") : "";
   fields.speed.value = data.speed?.raw ?? "";
 }
 
@@ -82,6 +85,14 @@ function assembleData(manual: boolean): StatblockData {
   const hpAverage = optionalNumber(fields.hpAverage);
   const hpFormula = fields.hpFormula.value.trim() || null;
   const hpRolled = optionalNumber(fields.hpRolled);
+  const maximum = hpRolled ?? hpAverage;
+  let hpCurrentValue = optionalNumber(fields.hpCurrent);
+  if (hpCurrentValue === null) {
+    hpCurrentValue = currentHp(currentData?.hp);
+  }
+  if (hpCurrentValue !== null) {
+    hpCurrentValue = clampHp(hpCurrentValue, maximum);
+  }
   const hpRaw = [
     hpAverage ?? "",
     hpFormula && `(${hpFormula})`,
@@ -90,8 +101,14 @@ function assembleData(manual: boolean): StatblockData {
   const parsed: ParsedStatblock = {
     monsterName: fields.name.value.trim() || null,
     ac: acValue !== null || acDetail ? { value: acValue, detail: acDetail || null, raw: acRaw } : null,
-    hp: hpAverage !== null || hpFormula || hpRolled !== null
-      ? { average: hpAverage, formula: hpFormula, rolled: hpRolled, raw: hpRaw }
+    hp: hpAverage !== null || hpFormula || hpRolled !== null || hpCurrentValue !== null
+      ? {
+          average: hpAverage,
+          formula: hpFormula,
+          rolled: hpRolled,
+          current: hpCurrentValue,
+          raw: hpRaw,
+        }
       : null,
     speed: fields.speed.value.trim()
       ? { raw: fields.speed.value.trim(), parts: [{ label: "", value: fields.speed.value.trim() }] }
@@ -165,8 +182,9 @@ async function rerollHp(): Promise<void> {
   }
 
   fields.hpRolled.value = String(roll.total);
+  fields.hpCurrent.value = String(roll.total);
   const data = assembleData(currentData?.manual ?? false);
-  await persist(data, `HP переброшено: ${roll.breakdown}`);
+  await persist(data, `Максимум HP переброшен: ${roll.breakdown}. Текущее HP установлено на ${roll.total}.`);
 }
 
 async function clearBinding(): Promise<void> {

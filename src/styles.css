@@ -97,9 +97,7 @@ body.obr-panel-root {
   margin-bottom: 14px;
 }
 
-.grid label:first-child,
-.grid label:nth-child(2),
-.grid label:nth-child(6) {
+.grid label.wide {
   grid-column: 1 / -1;
 }
 
@@ -180,8 +178,8 @@ body.obr-overlay-root {
   --badge-border: rgb(148 163 184 / 32%);
   position: fixed;
   z-index: 2147483000;
-  min-width: 178px;
-  max-width: 250px;
+  min-width: 230px;
+  max-width: 300px;
   padding: 7px 8px 8px;
   border: 1px solid var(--badge-border);
   border-radius: 10px;
@@ -221,10 +219,10 @@ body.obr-overlay-root {
 .obr-gm-badge__stat {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex: 1 1 0;
+  gap: 3px;
+  flex: 1 1 auto;
   min-width: 0;
-  padding: 4px 6px;
+  padding: 4px 5px;
   border: 1px solid rgb(148 163 184 / 20%);
   border-radius: 7px;
   background: rgb(30 41 59 / 70%);
@@ -281,4 +279,88 @@ button.obr-gm-badge__stat:hover {
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.obr-gm-badge__hp-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.obr-gm-badge__hp-current {
+  color: #fecaca;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.obr-gm-badge__hp-max {
+  color: #94a3b8;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.obr-gm-badge__hp-editor {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgb(148 163 184 / 18%);
+}
+
+.obr-gm-badge__hp-editor-label {
+  flex: 1 1 auto;
+  color: #94a3b8;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.obr-gm-badge__hp-input {
+  width: 48px;
+  box-sizing: border-box;
+  padding: 3px 4px;
+  border: 1px solid rgb(148 163 184 / 30%);
+  border-radius: 5px;
+  background: #0f172a;
+  color: #f8fafc;
+  font: 700 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: center;
+  outline: none;
+  user-select: text;
+}
+
+.obr-gm-badge__hp-input::placeholder {
+  color: #64748b;
+}
+
+.obr-gm-badge__hp-input:focus {
+  border-color: #f87171;
+  box-shadow: 0 0 0 2px rgb(248 113 113 / 18%);
+}
+
+.obr-gm-badge__hp-input.is-invalid {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 2px rgb(239 68 68 / 22%);
+}
+
+.obr-gm-badge__hp-button {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid rgb(148 163 184 / 30%);
+  border-radius: 5px;
+  background: rgb(30 41 59 / 80%);
+  color: #e2e8f0;
+  font: 700 14px/1 ui-sans-serif, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.obr-gm-badge__hp-button:hover {
+  border-color: #f87171;
+  background: rgb(69 10 10 / 70%);
 }
