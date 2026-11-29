@@ -35,11 +35,11 @@ function hpColor(current: number | null, maximum: number | null): string {
 }
 
 /**
- * HP badges are real Owlbear scene items attached to their token. Their stored
- * position is an absolute world point just below the token; Owlbear preserves
- * that relative offset when the token moves. The renderer therefore pans,
- * zooms and culls them with the scene: no fullscreen layer, no polling
- * transforms and no jitter while moving the viewport.
+ * HP badges are real Owlbear scene items. Their stored position is an absolute
+ * world point just below the token, recomputed whenever the token changes.
+ * Position inheritance is disabled so the renderer never moves a badge using a
+ * stale relative transform, which made badges jump toward the scene origin.
+ * Panning and zooming still come from the native scene renderer.
  */
 async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null> {
   const data = getStatblock(item);
@@ -91,7 +91,7 @@ async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null>
       y: tokenBottom + sceneDpi / 15,
     })
     .attachedTo(item.id)
-    .disableAttachmentBehavior(["SCALE", "ROTATION"])
+    .disableAttachmentBehavior(["POSITION", "SCALE", "ROTATION"])
     .disableHit(true)
     .disableAutoZIndex(true)
     .zIndex(1_000_000)
