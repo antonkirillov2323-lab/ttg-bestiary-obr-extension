@@ -51,20 +51,20 @@ function hpColor(current: number | null, maximum: number | null): string {
 }
 
 /**
- * HP badges are real Owlbear scene items. Their stored position is an absolute
- * world point just below the token, recomputed whenever the token changes.
- * Position inheritance is disabled so the renderer never moves a badge using a
- * stale relative transform, which made badges jump toward the scene origin.
- * Panning and zooming still come from the native scene renderer.
+ * HP badges are plain Owlbear scene labels, not attached items. Their absolute
+ * position is recomputed from the token bounds on every change, so Owlbear's
+ * attachment transform can never move them to the scene origin. Panning and
+ * zooming still come from the native renderer.
  */
 async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null> {
   const data = getStatblock(item);
   if (!data) return null;
 
+  // Use only the bounds snapshot: mixing it with an older item.position can
+  // produce a one-frame jump while the token is being dragged.
   const bounds = await OBR.scene.items.getItemBounds([item.id]);
-  const height = Math.max(sceneDpi / 2, bounds.max.y - bounds.min.y);
-  const centerX = (bounds.min.x + bounds.max.x) / 2;
-  const tokenBottom = Math.max(bounds.max.y, item.position.y + height / 2);
+  const centerX = bounds.center.x;
+  const tokenBottom = bounds.max.y;
 
   const current = hpCurrent(data.hp);
   const maximum = hpMaximum(data.hp);
@@ -99,33 +99,16 @@ async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null>
     .minViewScale(1)
     .pointerWidth(0)
     .pointerHeight(0)
-    // Attached items store their position in world coordinates: Owlbear keeps
-    // the relative offset in sync when the token moves. A relative offset here
-    // would pin every badge near the scene origin instead of its token.
     .position({
       x: centerX,
       y: tokenBottom + sceneDpi / 15,
     })
-    .attachedTo(item.id)
-    .disableAttachmentBehavior(["POSITION", "SCALE", "ROTATION"])
     .disableHit(true)
     .disableAutoZIndex(true)
     .zIndex(1_000_000)
     .visible(false)
     .metadata({ [BADGE_METADATA_KEY]: metadata })
     .build();
-}
-
-function sameBehaviors(
-  existing: Item["disableAttachmentBehavior"],
-  desired: Item["disableAttachmentBehavior"],
-): boolean {
-  return (
-    Array.isArray(existing) &&
-    Array.isArray(desired) &&
-    existing.length === desired.length &&
-    existing.every((behavior, index) => behavior === desired[index])
-  );
 }
 
 function needsUpdate(existing: Item, desired: Label): boolean {
@@ -148,8 +131,8 @@ function needsUpdate(existing: Item, desired: Label): boolean {
     label.position.y !== desired.position.y ||
     label.visible !== desired.visible ||
     label.disableHit !== desired.disableHit ||
-    !sameBehaviors(label.disableAttachmentBehavior, desired.disableAttachmentBehavior) ||
     label.attachedTo !== desired.attachedTo ||
+    label.disableAttachmentBehavior !== desired.disableAttachmentBehavior ||
     label.zIndex !== desired.zIndex ||
     metadata?.tokenId !== desiredMetadata?.tokenId
   );
@@ -232,11 +215,11 @@ export function setupSceneBadges(): () => void {
           draft.text = next.text;
           draft.style = next.style;
           draft.position = next.position;
-          draft.attachedTo = next.attachedTo;
+          draft.attachedTo = undefined;
+          draft.disableAttachmentBehavior = undefined;
           draft.visible = next.visible;
           draft.zIndex = next.zIndex;
           draft.disableHit = next.disableHit;
-          draft.disableAttachmentBehavior = next.disableAttachmentBehavior;
           draft.metadata[BADGE_METADATA_KEY] = next.metadata[BADGE_METADATA_KEY];
         });
       }
