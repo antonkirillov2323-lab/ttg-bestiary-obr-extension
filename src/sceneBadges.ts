@@ -1,12 +1,21 @@
 import OBR, { buildLabel, type Item, type Label } from "@owlbear-rodeo/sdk";
 import { hpCurrent, hpMaximum } from "./hp";
-import { EXTENSION_ID, getStatblock } from "./types";
+import {
+  EXTENSION_ID,
+  METADATA_KEY,
+  getStatblock,
+  isLegacyStatblock,
+  isStatblockData,
+} from "./types";
 
-const BADGE_METADATA_KEY = `${EXTENSION_ID}/scene-badge`;
-const BADGE_ID_PREFIX = `${EXTENSION_ID}/badge`;
+const BADGE_METADATA_KEY = `${EXTENSION_ID}/scene-badge-v2`;
+const BADGE_ID_PREFIX = `${EXTENSION_ID}/badge-v2`;
+// Old installs keep recreating these and resetting them to scene origin.
+const LEGACY_BADGE_METADATA_KEY = `${EXTENSION_ID}/scene-badge`;
+const LEGACY_BADGE_ID_PREFIX = `${EXTENSION_ID}/badge/`;
 
 interface BadgeMetadata {
-  version: 1;
+  version: 2;
   kind: "hp";
   tokenId: string;
 }
@@ -22,8 +31,15 @@ function badgeId(tokenId: string): string {
 function getBadgeMetadata(item: Item): BadgeMetadata | null {
   const raw = item.metadata[BADGE_METADATA_KEY];
   if (!isRecord(raw)) return null;
-  if (raw.version !== 1 || raw.kind !== "hp" || typeof raw.tokenId !== "string") return null;
-  return { version: 1, kind: "hp", tokenId: raw.tokenId };
+  if (raw.version !== 2 || raw.kind !== "hp" || typeof raw.tokenId !== "string") return null;
+  return { version: 2, kind: "hp", tokenId: raw.tokenId };
+}
+
+function isLegacyBadge(item: Item): boolean {
+  return (
+    item.id.startsWith(LEGACY_BADGE_ID_PREFIX) ||
+    isRecord(item.metadata[LEGACY_BADGE_METADATA_KEY])
+  );
 }
 
 function hpColor(current: number | null, maximum: number | null): string {
@@ -58,7 +74,7 @@ async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null>
       ? String(current)
       : `${current}/${maximum}`;
 
-  const metadata: BadgeMetadata = { version: 1, kind: "hp", tokenId: item.id };
+  const metadata: BadgeMetadata = { version: 2, kind: "hp", tokenId: item.id };
 
   return buildLabel()
     .id(badgeId(item.id))
@@ -168,6 +184,23 @@ export function setupSceneBadges(): () => void {
         OBR.scene.items.getItems(),
         OBR.scene.grid.getDpi(),
       ]);
+      // A stale background frame from an older install would keep restoring
+      // its own badges. Upgrading tokens to v2 makes those frames ignore them.
+      const legacyTokens = items.filter(isLegacyStatblock);
+      if (legacyTokens.length) {
+        await OBR.scene.items.updateItems(
+          legacyTokens.map((item) => item.id),
+          (drafts) => {
+            for (const draft of drafts) {
+              const raw = draft.metadata[METADATA_KEY];
+              if (isStatblockData(raw) && raw.version === 1) {
+                draft.metadata[METADATA_KEY] = { ...raw, version: 2 };
+              }
+            }
+          },
+        );
+      }
+
       const boundItems = items.filter((item) => getStatblock(item));
       const desired = (
         await Promise.all(boundItems.map((item) => buildHpBadge(item, sceneDpi)))
@@ -181,7 +214,8 @@ export function setupSceneBadges(): () => void {
       const conflictIds = items
         .filter((item) => desiredById.has(item.id) && !getBadgeMetadata(item))
         .map((item) => item.id);
-      const toDelete = [...new Set([...staleIds, ...conflictIds])];
+      const legacyBadgeIds = items.filter(isLegacyBadge).map((item) => item.id);
+      const toDelete = [...new Set([...legacyBadgeIds, ...staleIds, ...conflictIds])];
       if (toDelete.length) await OBR.scene.items.deleteItems(toDelete);
 
       const toUpdate = generated.filter((item) => {

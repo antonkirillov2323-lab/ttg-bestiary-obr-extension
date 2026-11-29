@@ -5,6 +5,7 @@ import {
   DETAILS_ITEM_KEY,
   getStatblock,
   METADATA_KEY,
+  STATBLOCK_VERSION,
   type HpData,
   type ParsedStatblock,
   type StatblockData,
@@ -27,7 +28,7 @@ export function createStatblockData(
   manual = false,
 ): StatblockData {
   return {
-    version: 1,
+    version: STATBLOCK_VERSION,
     url,
     monsterName: parsed.monsterName,
     ac: parsed.ac,
