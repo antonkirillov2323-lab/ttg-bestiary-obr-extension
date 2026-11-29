@@ -1,0 +1,16 @@
+{
+  "name": "5e14 Bestiary GM Badges v8",
+  "version": "1.0.7",
+  "manifest_version": 1,
+  "description": "GM-only AC, max/current HP and Speed badges for tokens linked to the 5e14.ttg.club bestiary. Transparent scene overlay fix.",
+  "icon": "https://antonkirillov2323-lab.github.io/ttg-bestiary-obr-extension/icon.svg?v=8",
+  "author": "custom",
+  "action": {
+    "title": "5e14 Bestiary",
+    "icon": "https://antonkirillov2323-lab.github.io/ttg-bestiary-obr-extension/icon.svg?v=8",
+    "popover": "https://antonkirillov2323-lab.github.io/ttg-bestiary-obr-extension/index.html?v=8",
+    "width": 420,
+    "height": 560
+  },
+  "background_url": "https://antonkirillov2323-lab.github.io/ttg-bestiary-obr-extension/background.html?v=8"
+}

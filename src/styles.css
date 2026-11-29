@@ -1,5 +1,4 @@
 :root {
-  color-scheme: dark;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -15,7 +14,13 @@ body.obr-background-root {
   display: none;
 }
 
+/*
+ * `color-scheme: dark` makes browsers paint the document canvas opaque #121212
+ * even when html/body are transparent. The badge overlay must stay see-through,
+ * so dark scheme is enabled only for the actual UI panels.
+ */
 body.obr-panel-root {
+  color-scheme: dark;
   background: #0b1120;
   color: #e5e7eb;
   padding: 18px;
