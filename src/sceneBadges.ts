@@ -6,16 +6,24 @@ import {
   getStatblock,
   isLegacyStatblock,
   isStatblockData,
+  STATBLOCK_VERSION,
 } from "./types";
 
-const BADGE_METADATA_KEY = `${EXTENSION_ID}/scene-badge-v2`;
-const BADGE_ID_PREFIX = `${EXTENSION_ID}/badge-v2`;
-// Old installs keep recreating these and resetting them to scene origin.
-const LEGACY_BADGE_METADATA_KEY = `${EXTENSION_ID}/scene-badge`;
-const LEGACY_BADGE_ID_PREFIX = `${EXTENSION_ID}/badge/`;
+const BADGE_METADATA_KEY = `${EXTENSION_ID}/scene-badge-v3`;
+const BADGE_ID_PREFIX = `${EXTENSION_ID}/badge-v3`;
+// Earlier installs keep recreating their own badges. A new identity makes
+// their sync ignore ours completely, instead of fighting over one item.
+const LEGACY_BADGE_METADATA_KEYS = [
+  `${EXTENSION_ID}/scene-badge`,
+  `${EXTENSION_ID}/scene-badge-v2`,
+];
+const LEGACY_BADGE_ID_PREFIXES = [
+  `${EXTENSION_ID}/badge/`,
+  `${EXTENSION_ID}/badge-v2/`,
+];
 
 interface BadgeMetadata {
-  version: 2;
+  version: 3;
   kind: "hp";
   tokenId: string;
 }
@@ -31,14 +39,14 @@ function badgeId(tokenId: string): string {
 function getBadgeMetadata(item: Item): BadgeMetadata | null {
   const raw = item.metadata[BADGE_METADATA_KEY];
   if (!isRecord(raw)) return null;
-  if (raw.version !== 2 || raw.kind !== "hp" || typeof raw.tokenId !== "string") return null;
-  return { version: 2, kind: "hp", tokenId: raw.tokenId };
+  if (raw.version !== 3 || raw.kind !== "hp" || typeof raw.tokenId !== "string") return null;
+  return { version: 3, kind: "hp", tokenId: raw.tokenId };
 }
 
 function isLegacyBadge(item: Item): boolean {
   return (
-    item.id.startsWith(LEGACY_BADGE_ID_PREFIX) ||
-    isRecord(item.metadata[LEGACY_BADGE_METADATA_KEY])
+    LEGACY_BADGE_ID_PREFIXES.some((prefix) => item.id.startsWith(prefix)) ||
+    LEGACY_BADGE_METADATA_KEYS.some((key) => isRecord(item.metadata[key]))
   );
 }
 
@@ -74,7 +82,7 @@ async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null>
       ? String(current)
       : `${current}/${maximum}`;
 
-  const metadata: BadgeMetadata = { version: 2, kind: "hp", tokenId: item.id };
+  const metadata: BadgeMetadata = { version: 3, kind: "hp", tokenId: item.id };
 
   return buildLabel()
     .id(badgeId(item.id))
@@ -176,8 +184,8 @@ export function setupSceneBadges(): () => void {
           (drafts) => {
             for (const draft of drafts) {
               const raw = draft.metadata[METADATA_KEY];
-              if (isStatblockData(raw) && raw.version === 1) {
-                draft.metadata[METADATA_KEY] = { ...raw, version: 2 };
+              if (isStatblockData(raw) && raw.version !== STATBLOCK_VERSION) {
+                draft.metadata[METADATA_KEY] = { ...raw, version: STATBLOCK_VERSION };
               }
             }
           },

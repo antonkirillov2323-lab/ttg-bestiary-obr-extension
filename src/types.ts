@@ -3,10 +3,10 @@ import type { Item } from "@owlbear-rodeo/sdk";
 export const EXTENSION_ID = "ru.custom.ttg-bestiary";
 export const METADATA_KEY = `${EXTENSION_ID}/statblock`;
 /**
- * v2 tokens are invisible to stale background frames from older installs.
+ * v3 tokens are invisible to stale background frames from older installs.
  * Those frames were fighting over HP badge placement and caused jumps.
  */
-export const STATBLOCK_VERSION = 2;
+export const STATBLOCK_VERSION = 3;
 export const FORM_MODAL_ID = `${EXTENSION_ID}/form`;
 export const HP_MODAL_ID = `${EXTENSION_ID}/hp`;
 export const OVERLAY_MODAL_ID = `${EXTENSION_ID}/gm-overlay`;
@@ -51,7 +51,7 @@ export interface AbilityData {
 }
 
 export interface StatblockData {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   url: string;
   monsterName: string | null;
   ac: AcData | null;
@@ -132,7 +132,7 @@ function isOptionalText(value: unknown): boolean {
 export function isStatblockData(value: unknown): value is StatblockData {
   if (!isRecord(value)) return false;
   return (
-    (value.version === 1 || value.version === 2) &&
+    (value.version === 1 || value.version === 2 || value.version === 3) &&
     typeof value.url === "string" &&
     (value.monsterName === null || typeof value.monsterName === "string") &&
     (value.ac === null || isAcData(value.ac)) &&
@@ -160,5 +160,5 @@ export function hasStatblock(item: Item): boolean {
 /** True for tokens an older extension instance would still consider bound. */
 export function isLegacyStatblock(item: Item): boolean {
   const raw = item.metadata[METADATA_KEY];
-  return isStatblockData(raw) && raw.version === 1;
+  return isStatblockData(raw) && raw.version !== STATBLOCK_VERSION;
 }
