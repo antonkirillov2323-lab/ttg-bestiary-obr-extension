@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { formatBadgeText } from "../src/badgeText";
 import { parseDiceFormula, rollDiceFormula } from "../src/dice";
 import { applyHpDelta, hpCurrent, hpMaximum, parseHpInput } from "../src/hp";
 import { parseStatblockText } from "../src/parser";
@@ -91,5 +92,13 @@ assert.equal(
 );
 assert.equal(isStatblockData({ ...legacyStatblock, version: 2 }), true);
 assert.equal(isStatblockData({ ...legacyStatblock, version: 3 }), true);
+
+const badgeData = {
+  ...legacyStatblock,
+  version: 3 as const,
+  ac: { value: 14, detail: null, raw: "14" },
+};
+assert.equal(formatBadgeText(badgeData), "22/22 · AC 14");
+assert.equal(formatBadgeText({ ...badgeData, ac: null }), "22/22");
 
 console.log("smoke: ok");

@@ -1,4 +1,5 @@
 import OBR, { buildLabel, type Item, type Label } from "@owlbear-rodeo/sdk";
+import { formatBadgeText } from "./badgeText";
 import { hpCurrent, hpMaximum } from "./hp";
 import {
   EXTENSION_ID,
@@ -76,14 +77,7 @@ async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null>
 
   const current = hpCurrent(data.hp);
   const maximum = hpMaximum(data.hp);
-  const hpText = current === null
-    ? "—"
-    : maximum === null
-      ? String(current)
-      : `${current}/${maximum}`;
-  const ac = data.ac?.value;
-  const acText = ac !== null && ac !== undefined ? `AC ${ac}` : null;
-  const text = acText ? `${hpText} · ${acText}` : hpText;
+  const text = formatBadgeText(data);
 
   const metadata: BadgeMetadata = { version: 3, kind: "hp", tokenId: item.id };
 
