@@ -76,17 +76,20 @@ async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null>
 
   const current = hpCurrent(data.hp);
   const maximum = hpMaximum(data.hp);
-  const text = current === null
+  const hpText = current === null
     ? "—"
     : maximum === null
       ? String(current)
       : `${current}/${maximum}`;
+  const ac = data.ac?.value;
+  const acText = ac !== null && ac !== undefined ? `AC ${ac}` : null;
+  const text = acText ? `${hpText} · ${acText}` : hpText;
 
   const metadata: BadgeMetadata = { version: 3, kind: "hp", tokenId: item.id };
 
   return buildLabel()
     .id(badgeId(item.id))
-    .name(`${data.monsterName ?? item.name} — HP`)
+    .name(`${data.monsterName ?? item.name} — HP/AC`)
     .plainText(text)
     .fontSize(14)
     .fontWeight(800)
