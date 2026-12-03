@@ -208,6 +208,8 @@ export function parseStatblockText(text: string, monsterName: string | null = nu
     damageImmunities: null,
     conditionImmunities: null,
     damageVulnerabilities: null,
+    creatureType: null,
+    adjective: null,
     warnings: [],
   };
 

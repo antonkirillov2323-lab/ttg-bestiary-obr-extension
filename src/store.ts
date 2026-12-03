@@ -38,6 +38,8 @@ export function createStatblockData(
     damageImmunities: parsed.damageImmunities,
     conditionImmunities: parsed.conditionImmunities,
     damageVulnerabilities: parsed.damageVulnerabilities,
+    creatureType: parsed.creatureType,
+    adjective: parsed.adjective,
     manual,
     updatedAt: new Date().toISOString(),
   };

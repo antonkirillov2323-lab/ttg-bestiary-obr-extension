@@ -16,7 +16,7 @@ const REFRESH_ICON = assetUrl("refresh.svg");
 const CLEAR_ICON = assetUrl("clear.svg");
 const HEART_ICON = assetUrl("heart.svg");
 const STATS_ICON = assetUrl("stats.svg");
-const DETAILS_URL = assetUrl("details.html?v=11");
+const DETAILS_URL = assetUrl("details.html?v=12");
 
 const metadataKey: string[] = ["metadata", METADATA_KEY];
 
@@ -29,7 +29,7 @@ const hasBinding: KeyFilter = {
 };
 
 function openForm(itemId: string, mode: "link" | "refresh"): void {
-  const query = new URLSearchParams({ item: itemId, mode });
+  const query = new URLSearchParams({ v: "12", item: itemId, mode });
   void OBR.modal.open({
     id: FORM_MODAL_ID,
     url: assetUrl(`form.html?${query.toString()}`),
@@ -39,7 +39,7 @@ function openForm(itemId: string, mode: "link" | "refresh"): void {
 }
 
 function openHpForm(itemId: string): void {
-  const query = new URLSearchParams({ item: itemId });
+  const query = new URLSearchParams({ v: "12", item: itemId });
   void OBR.modal.open({
     id: HP_MODAL_ID,
     url: assetUrl(`hp.html?${query.toString()}`),

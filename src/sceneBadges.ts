@@ -10,21 +10,23 @@ import {
   STATBLOCK_VERSION,
 } from "./types";
 
-const BADGE_METADATA_KEY = `${EXTENSION_ID}/scene-badge-v3`;
-const BADGE_ID_PREFIX = `${EXTENSION_ID}/badge-v3`;
+const BADGE_METADATA_KEY = `${EXTENSION_ID}/scene-badge-v4`;
+const BADGE_ID_PREFIX = `${EXTENSION_ID}/badge-v4`;
 // Earlier installs keep recreating their own badges. A new identity makes
 // their sync ignore ours completely, instead of fighting over one item.
 const LEGACY_BADGE_METADATA_KEYS = [
   `${EXTENSION_ID}/scene-badge`,
   `${EXTENSION_ID}/scene-badge-v2`,
+  `${EXTENSION_ID}/scene-badge-v3`,
 ];
 const LEGACY_BADGE_ID_PREFIXES = [
   `${EXTENSION_ID}/badge/`,
   `${EXTENSION_ID}/badge-v2/`,
+  `${EXTENSION_ID}/badge-v3/`,
 ];
 
 interface BadgeMetadata {
-  version: 3;
+  version: 4;
   kind: "hp";
   tokenId: string;
 }
@@ -40,8 +42,8 @@ function badgeId(tokenId: string): string {
 function getBadgeMetadata(item: Item): BadgeMetadata | null {
   const raw = item.metadata[BADGE_METADATA_KEY];
   if (!isRecord(raw)) return null;
-  if (raw.version !== 3 || raw.kind !== "hp" || typeof raw.tokenId !== "string") return null;
-  return { version: 3, kind: "hp", tokenId: raw.tokenId };
+  if (raw.version !== 4 || raw.kind !== "hp" || typeof raw.tokenId !== "string") return null;
+  return { version: 4, kind: "hp", tokenId: raw.tokenId };
 }
 
 function isLegacyBadge(item: Item): boolean {
@@ -79,7 +81,7 @@ async function buildHpBadge(item: Item, sceneDpi: number): Promise<Label | null>
   const maximum = hpMaximum(data.hp);
   const text = formatBadgeText(data);
 
-  const metadata: BadgeMetadata = { version: 3, kind: "hp", tokenId: item.id };
+  const metadata: BadgeMetadata = { version: 4, kind: "hp", tokenId: item.id };
 
   return buildLabel()
     .id(badgeId(item.id))
@@ -173,7 +175,7 @@ export function setupSceneBadges(): () => void {
         OBR.scene.grid.getDpi(),
       ]);
       // A stale background frame from an older install would keep restoring
-      // its own badges. Upgrading tokens to v2 makes those frames ignore them.
+      // its own badges. Upgrading tokens to v4 makes those frames ignore them.
       const legacyTokens = items.filter(isLegacyStatblock);
       if (legacyTokens.length) {
         await OBR.scene.items.updateItems(

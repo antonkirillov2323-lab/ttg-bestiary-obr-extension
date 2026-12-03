@@ -46,6 +46,6 @@ jobs:
 
       - name: Purge jsDelivr cache for entry files
         run: |
-          for file in manifest.json index.html background.html form.html overlay.html; do
+          for file in manifest.json index.html background.html form.html overlay.html data/bestiary.json; do
             curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@cdn/${file}" || true
           done

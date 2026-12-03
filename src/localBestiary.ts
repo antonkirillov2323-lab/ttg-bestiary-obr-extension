@@ -1,4 +1,5 @@
 import { assetUrl } from "./assetUrl";
+import { normalizeCreatureType } from "./creatureTypes";
 import { rollDiceFormula } from "./dice";
 import type { LoadedStatblock } from "./parser";
 import type { AbilityData, AcData, HpData, SpeedData } from "./types";
@@ -12,6 +13,7 @@ interface LocalEntry {
   damageImmunities?: string | null;
   conditionImmunities?: string | null;
   damageVulnerabilities?: string | null;
+  type?: string | null;
 }
 
 export interface BestiarySuggestion {
@@ -22,6 +24,7 @@ export interface BestiarySuggestion {
   hpAverage: number | null;
   hpFormula: string | null;
   speed: string | null;
+  creatureType: string | null;
 }
 
 let cache: Record<string, LocalEntry> | null = null;
@@ -30,7 +33,7 @@ let pending: Promise<Record<string, LocalEntry>> | null = null;
 function getDatabase(): Promise<Record<string, LocalEntry>> {
   if (cache) return Promise.resolve(cache);
   if (!pending) {
-    pending = fetch(assetUrl("data/bestiary.json?v=11"))
+    pending = fetch(assetUrl("data/bestiary.json?v=12"))
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json() as Promise<Record<string, LocalEntry>>;
@@ -76,6 +79,8 @@ function toLoaded(slug: string, entry: LocalEntry, url: string): LoadedStatblock
     damageImmunities: entry.damageImmunities ?? null,
     conditionImmunities: entry.conditionImmunities ?? null,
     damageVulnerabilities: entry.damageVulnerabilities ?? null,
+    creatureType: normalizeCreatureType(entry.type),
+    adjective: null,
     warnings: [],
     source: "local",
     url,
@@ -162,5 +167,6 @@ export async function searchBestiary(query: string, limit = 8): Promise<Bestiary
     hpAverage: entry.hp?.average ?? null,
     hpFormula: entry.hp?.formula ?? null,
     speed: entry.speed?.raw ?? null,
+    creatureType: normalizeCreatureType(entry.type),
   }));
 }

@@ -3,10 +3,10 @@ import type { Item } from "@owlbear-rodeo/sdk";
 export const EXTENSION_ID = "ru.custom.ttg-bestiary";
 export const METADATA_KEY = `${EXTENSION_ID}/statblock`;
 /**
- * v3 tokens are invisible to stale background frames from older installs.
- * Those frames were fighting over HP badge placement and caused jumps.
+ * v4 tokens are invisible to stale v3 background frames. Those frames still
+ * renamed duplicate tokens with numeric suffixes and caused badge jumps.
  */
-export const STATBLOCK_VERSION = 3;
+export const STATBLOCK_VERSION = 4;
 export const FORM_MODAL_ID = `${EXTENSION_ID}/form`;
 export const HP_MODAL_ID = `${EXTENSION_ID}/hp`;
 export const OVERLAY_MODAL_ID = `${EXTENSION_ID}/gm-overlay`;
@@ -51,17 +51,21 @@ export interface AbilityData {
 }
 
 export interface StatblockData {
-  version: 1 | 2 | 3;
+  version: 1 | 2 | 3 | 4;
   url: string;
   monsterName: string | null;
   ac: AcData | null;
   hp: HpData | null;
   speed: SpeedData | null;
-  /** Optional so tokens saved by v10 keep loading without a migration. */
+  /** Optional so tokens saved by older versions keep loading without a migration. */
   ability?: AbilityData | null;
   damageImmunities?: string | null;
   conditionImmunities?: string | null;
   damageVulnerabilities?: string | null;
+  /** One of the bundled TTG Club creature-type keys, for example «Нежить». */
+  creatureType?: string | null;
+  /** Stable adjective assigned by the token-name synchronizer. */
+  adjective?: string | null;
   manual: boolean;
   updatedAt: string;
 }
@@ -75,6 +79,8 @@ export interface ParsedStatblock {
   damageImmunities: string | null;
   conditionImmunities: string | null;
   damageVulnerabilities: string | null;
+  creatureType: string | null;
+  adjective: string | null;
   warnings: string[];
 }
 
@@ -132,7 +138,10 @@ function isOptionalText(value: unknown): boolean {
 export function isStatblockData(value: unknown): value is StatblockData {
   if (!isRecord(value)) return false;
   return (
-    (value.version === 1 || value.version === 2 || value.version === 3) &&
+    (value.version === 1 ||
+      value.version === 2 ||
+      value.version === 3 ||
+      value.version === 4) &&
     typeof value.url === "string" &&
     (value.monsterName === null || typeof value.monsterName === "string") &&
     (value.ac === null || isAcData(value.ac)) &&
@@ -142,6 +151,8 @@ export function isStatblockData(value: unknown): value is StatblockData {
     isOptionalText(value.damageImmunities) &&
     isOptionalText(value.conditionImmunities) &&
     isOptionalText(value.damageVulnerabilities) &&
+    isOptionalText(value.creatureType) &&
+    isOptionalText(value.adjective) &&
     typeof value.manual === "boolean" &&
     typeof value.updatedAt === "string"
   );

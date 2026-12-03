@@ -204,6 +204,8 @@ function assembleData(manual: boolean): StatblockData {
     damageImmunities: currentData?.damageImmunities ?? null,
     conditionImmunities: currentData?.conditionImmunities ?? null,
     damageVulnerabilities: currentData?.damageVulnerabilities ?? null,
+    creatureType: currentData?.creatureType ?? null,
+    adjective: currentData?.adjective ?? null,
     warnings: [],
   };
 

@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { formatBadgeText } from "../src/badgeText";
+import {
+  adjectivesFor,
+  normalizeCreatureType,
+} from "../src/creatureTypes";
 import { parseDiceFormula, rollDiceFormula } from "../src/dice";
 import { applyHpDelta, hpCurrent, hpMaximum, parseHpInput } from "../src/hp";
 import { parseStatblockText } from "../src/parser";
+import { assignTokenNames } from "../src/tokenNameLogic";
 import { isStatblockData, type HpData } from "../src/types";
 
 const standard = parseStatblockText(
@@ -92,13 +97,61 @@ assert.equal(
 );
 assert.equal(isStatblockData({ ...legacyStatblock, version: 2 }), true);
 assert.equal(isStatblockData({ ...legacyStatblock, version: 3 }), true);
+assert.equal(
+  isStatblockData({
+    ...legacyStatblock,
+    version: 4,
+    creatureType: "Нежить",
+    adjective: "древний",
+  }),
+  true,
+);
 
 const badgeData = {
   ...legacyStatblock,
-  version: 3 as const,
+  version: 4 as const,
   ac: { value: 14, detail: null, raw: "14" },
 };
 assert.equal(formatBadgeText(badgeData), "22/22 · AC 14");
 assert.equal(formatBadgeText({ ...badgeData, ac: null }), "22/22");
+
+assert.equal(normalizeCreatureType("нежить"), "Нежить");
+assert.equal(normalizeCreatureType("Гуманоид (человек)"), "Гуманоид");
+assert.equal(normalizeCreatureType("стая крошечных зверей"), "Зверь");
+assert.equal(normalizeCreatureType("неизвестный тип"), null);
+assert.equal(adjectivesFor("Нежить").length, 100);
+
+const generatedNames = assignTokenNames(
+  [
+    { id: "b", baseName: "Зомби", creatureType: "Нежить", existingAdjective: null },
+    { id: "a", baseName: "Зомби", creatureType: "Нежить", existingAdjective: null },
+  ],
+  () => 0,
+);
+assert.deepEqual(
+  generatedNames.map((entry) => entry.name),
+  ["Зомби мертвый", "Зомби костяной"],
+);
+assert.equal(generatedNames.some((entry) => /\s\d+$/.test(entry.name)), false);
+
+const stableName = assignTokenNames(
+  [{ id: "a", baseName: "Зомби", creatureType: "Нежить", existingAdjective: "гниющий" }],
+  () => 0,
+);
+assert.equal(stableName[0]?.name, "Зомби гниющий");
+
+const duplicateAdjective = assignTokenNames(
+  [
+    { id: "a", baseName: "Зомби", creatureType: "Нежить", existingAdjective: "древний" },
+    { id: "b", baseName: "Великан", creatureType: "Великан", existingAdjective: "древний" },
+  ],
+  () => 0,
+);
+assert.equal(duplicateAdjective[0]?.adjective, "древний");
+assert.notEqual(duplicateAdjective[1]?.adjective, "древний");
+assert.equal(
+  new Set(duplicateAdjective.map((entry) => entry.adjective)).size,
+  duplicateAdjective.length,
+);
 
 console.log("smoke: ok");

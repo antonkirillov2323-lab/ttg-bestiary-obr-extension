@@ -16,6 +16,7 @@ interface ApiMonster {
   damageImmunities?: unknown;
   conditionImmunities?: unknown;
   damageVulnerabilities?: unknown;
+  type?: { name?: string | null; tags?: string[] | null } | null;
 }
 
 interface LocalEntry {
@@ -27,6 +28,7 @@ interface LocalEntry {
   damageImmunities?: string | null;
   conditionImmunities?: string | null;
   damageVulnerabilities?: string | null;
+  type?: string | null;
 }
 
 const BASE = "https://5e14.ttg.club";
@@ -149,6 +151,7 @@ function toEntry(monster: ApiMonster, slug: string): LocalEntry | null {
     damageImmunities: textValue(monster.damageImmunities),
     conditionImmunities: textValue(monster.conditionImmunities),
     damageVulnerabilities: textValue(monster.damageVulnerabilities),
+    type: monster.type?.name?.trim() || null,
   };
 }
 
