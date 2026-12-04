@@ -1,22 +1,20 @@
 import OBR, { type KeyFilter } from "@owlbear-rodeo/sdk";
 import { assetUrl } from "./assetUrl";
-import { hpMaximum } from "./hp";
-import { clearStatblock, updateCurrentHp } from "./store";
+import { rollDiceFormula } from "./dice";
+import { getItemById, saveStatblock } from "./store";
 import {
   DETAILS_ITEM_KEY,
   EXTENSION_ID,
   FORM_MODAL_ID,
-  HP_MODAL_ID,
   METADATA_KEY,
   getStatblock,
 } from "./types";
 
 const LINK_ICON = assetUrl("link.svg");
 const REFRESH_ICON = assetUrl("refresh.svg");
-const CLEAR_ICON = assetUrl("clear.svg");
 const HEART_ICON = assetUrl("heart.svg");
 const STATS_ICON = assetUrl("stats.svg");
-const DETAILS_URL = assetUrl("details.html?v=12");
+const DETAILS_URL = assetUrl("details.html?v=13");
 
 const metadataKey: string[] = ["metadata", METADATA_KEY];
 
@@ -29,7 +27,7 @@ const hasBinding: KeyFilter = {
 };
 
 function openForm(itemId: string, mode: "link" | "refresh"): void {
-  const query = new URLSearchParams({ v: "12", item: itemId, mode });
+  const query = new URLSearchParams({ v: "13", item: itemId, mode });
   void OBR.modal.open({
     id: FORM_MODAL_ID,
     url: assetUrl(`form.html?${query.toString()}`),
@@ -38,42 +36,32 @@ function openForm(itemId: string, mode: "link" | "refresh"): void {
   });
 }
 
-function openHpForm(itemId: string): void {
-  const query = new URLSearchParams({ v: "12", item: itemId });
-  void OBR.modal.open({
-    id: HP_MODAL_ID,
-    url: assetUrl(`hp.html?${query.toString()}`),
-    width: 420,
-    height: 460,
+async function rerollTokenHp(itemId: string): Promise<void> {
+  const item = await getItemById(itemId);
+  const data = item ? getStatblock(item) : null;
+  if (!data?.hp) {
+    await OBR.notification.show("У токена нет привязки к бестиарию.", "WARNING");
+    return;
+  }
+
+  const formula = data.hp.formula?.trim();
+  if (!formula) {
+    await OBR.notification.show("Формула HP не задана — нечего перебрасывать.", "WARNING");
+    return;
+  }
+
+  const roll = rollDiceFormula(formula);
+  if (!roll) {
+    await OBR.notification.show("Не удалось разобрать формулу HP.", "ERROR");
+    return;
+  }
+
+  await saveStatblock(itemId, {
+    ...data,
+    hp: { ...data.hp, rolled: roll.total, current: roll.total },
+    updatedAt: new Date().toISOString(),
   });
-}
-
-/** Opens the TTG Club page in a real browser tab, not an Owlbear modal. */
-function openExternal(url: string): void {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return;
-  }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return;
-
-  try {
-    // Browsers return null for `noopener` popups even when the tab did open,
-    // so the return value cannot be used to decide whether to fall back.
-    window.open(parsed.toString(), "_blank", "noopener,noreferrer");
-    return;
-  } catch {
-    // Some embedded browsers reject window.open; fall back to an anchor click.
-  }
-
-  const anchor = document.createElement("a");
-  anchor.href = parsed.toString();
-  anchor.target = "_blank";
-  anchor.rel = "noopener noreferrer";
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
+  await OBR.notification.show(`HP переброшены: ${roll.total} (${roll.breakdown})`, "SUCCESS");
 }
 
 function rememberDetailsItem(itemId: string): void {
@@ -111,7 +99,7 @@ export function setupContextMenu(): void {
     icons: [
       {
         icon: REFRESH_ICON,
-        label: "Обновить данные / перебросить HP из бестиария",
+        label: "Обновить данные",
         filter: {
           min: 1,
           max: 1,
@@ -127,11 +115,11 @@ export function setupContextMenu(): void {
   });
 
   OBR.contextMenu.create({
-    id: `${EXTENSION_ID}/context-menu/clear`,
+    id: `${EXTENSION_ID}/context-menu/reroll-hp`,
     icons: [
       {
-        icon: CLEAR_ICON,
-        label: "Очистить привязку к бестиарию",
+        icon: HEART_ICON,
+        label: "Перебросить HP",
         filter: {
           min: 1,
           max: 1,
@@ -143,70 +131,7 @@ export function setupContextMenu(): void {
     async onClick(context) {
       const item = context.items[0];
       if (!item) return;
-      await clearStatblock(item.id);
-      await OBR.notification.show("Привязка к бестиарию удалена", "INFO");
-    },
-  });
-
-  OBR.contextMenu.create({
-    id: `${EXTENSION_ID}/context-menu/hp-edit`,
-    icons: [
-      {
-        icon: HEART_ICON,
-        label: "Изменить текущие HP…",
-        filter: {
-          min: 1,
-          max: 1,
-          roles: ["GM"],
-          every: [hasBinding],
-        },
-      },
-    ],
-    onClick(context) {
-      const item = context.items[0];
-      if (item) openHpForm(item.id);
-    },
-  });
-
-  OBR.contextMenu.create({
-    id: `${EXTENSION_ID}/context-menu/hp-full`,
-    icons: [
-      {
-        icon: HEART_ICON,
-        label: "Текущие HP: максимум",
-        filter: {
-          min: 1,
-          max: 1,
-          roles: ["GM"],
-          every: [hasBinding],
-        },
-      },
-    ],
-    async onClick(context) {
-      const item = context.items[0];
-      if (!item) return;
-      await updateCurrentHp(item.id, (hp) => hpMaximum(hp));
-    },
-  });
-
-  OBR.contextMenu.create({
-    id: `${EXTENSION_ID}/context-menu/open-ttg`,
-    icons: [
-      {
-        icon: LINK_ICON,
-        label: "Открыть существо на TTG Club",
-        filter: {
-          min: 1,
-          max: 1,
-          roles: ["GM"],
-          every: [hasBinding],
-        },
-      },
-    ],
-    onClick(context) {
-      const item = context.items[0];
-      const url = item ? getStatblock(item)?.url : null;
-      if (url) openExternal(url);
+      await rerollTokenHp(item.id);
     },
   });
 

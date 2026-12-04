@@ -33,7 +33,7 @@ let pending: Promise<Record<string, LocalEntry>> | null = null;
 function getDatabase(): Promise<Record<string, LocalEntry>> {
   if (cache) return Promise.resolve(cache);
   if (!pending) {
-    pending = fetch(assetUrl("data/bestiary.json?v=12"))
+    pending = fetch(assetUrl("data/bestiary.json?v=13"))
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json() as Promise<Record<string, LocalEntry>>;

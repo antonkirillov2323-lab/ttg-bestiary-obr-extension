@@ -222,7 +222,29 @@ async function persist(data: StatblockData, message: string): Promise<void> {
   setStatus(message, "success");
 }
 
-async function loadFromUrl(url: string, persistResult: boolean): Promise<void> {
+/**
+ * Updates a token without touching its current HP: the new source data is
+ * merged with the HP already stored on the token. Rerolling is a separate action.
+ */
+function preserveCurrentHp(loaded: ParsedStatblock): ParsedStatblock {
+  const existing = currentData?.hp;
+  if (!existing) return loaded;
+  if (!loaded.hp) return { ...loaded, hp: existing };
+  return {
+    ...loaded,
+    hp: {
+      ...loaded.hp,
+      rolled: existing.rolled,
+      current: currentHp(existing),
+    },
+  };
+}
+
+async function loadFromUrl(
+  url: string,
+  persistResult: boolean,
+  keepHp = false,
+): Promise<void> {
   const proxy = fields.proxy.value.trim() || getProxyTemplate();
   setStatus("Загружаем страницу монстра…");
 
@@ -236,7 +258,11 @@ async function loadFromUrl(url: string, persistResult: boolean): Promise<void> {
     }
     loaded ??= await loadStatblock(url, proxy);
 
-    const data = createStatblockData(loaded, loaded.url, false);
+    const data = createStatblockData(
+      keepHp ? preserveCurrentHp(loaded) : loaded,
+      loaded.url,
+      false,
+    );
     fillForm(data);
 
     const source = loaded.source === "local"
@@ -245,9 +271,12 @@ async function loadFromUrl(url: string, persistResult: boolean): Promise<void> {
         ? "через CORS-прокси"
         : "напрямую";
     const warnings = loaded.warnings.length ? `\nВнимание: ${loaded.warnings.join("; ")}` : "";
-    const hpInfo = loaded.hp?.rolled !== null && loaded.hp?.rolled !== undefined
-      ? `\nHP после броска: ${loaded.hp.rolled}`
-      : "";
+    const preservedHp = keepHp && currentData?.hp ? currentHp(data.hp) : null;
+    const hpInfo = preservedHp !== null
+      ? `\nHP сохранено: ${preservedHp}`
+      : data.hp?.rolled !== null && data.hp?.rolled !== undefined
+        ? `\nHP после броска: ${data.hp.rolled}`
+        : "";
 
     if (persistResult) {
       await persist(data, `Загружено ${source}. Данные привязаны к токену.${hpInfo}${warnings}`);
@@ -314,7 +343,7 @@ async function initialize(): Promise<void> {
   }
 
   if (mode === "refresh" && currentData?.url) {
-    await loadFromUrl(currentData.url, false);
+    await loadFromUrl(currentData.url, false, true);
   } else if (currentData) {
     setStatus("Текущие данные загружены. Измените значения или нажмите «Сохранить вручную».");
   } else {
