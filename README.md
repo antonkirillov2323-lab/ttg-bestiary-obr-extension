@@ -150,7 +150,7 @@ https://antonkirillov2323-lab.github.io/ttg-bestiary-obr-extension/manifest-gith
 от корня домена, а не от папки репозитория, поэтому на GitHub Pages он пытается
 открыть `https://antonkirillov2323-lab.github.io/index.html` вместо
 `https://antonkirillov2323-lab.github.io/ttg-bestiary-obr-extension/index.html`.
-`manifest-github-v11.json` обходит эту проблему и содержит cache-busting `?v=13`.
+`manifest-github-v11.json` обходит эту проблему и содержит cache-busting `?v=14`.
 
 В некоторых сетях `*.github.io` сбрасывается VPN/фаерволом — тогда используйте Netlify.
 

@@ -30,6 +30,7 @@ function element<T extends HTMLElement>(id: string): T {
 }
 
 const fields = {
+  formTitle: element("form-title"),
   targetName: element("target-name"),
   search: element<HTMLInputElement>("search"),
   suggestions: element("suggestions"),
@@ -318,6 +319,11 @@ async function clearBinding(): Promise<void> {
 
 async function initialize(): Promise<void> {
   fields.proxy.value = getProxyTemplate();
+
+  if (mode === "refresh") {
+    fields.formTitle.textContent = "Обновить данные";
+    document.title = "Обновить данные";
+  }
 
   if (!OBR.isAvailable) {
     setStatus("Это окно должно открываться внутри Owlbear Rodeo.", "error");

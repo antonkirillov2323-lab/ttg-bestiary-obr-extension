@@ -14,7 +14,7 @@ const LINK_ICON = assetUrl("link.svg");
 const REFRESH_ICON = assetUrl("refresh.svg");
 const HEART_ICON = assetUrl("heart.svg");
 const STATS_ICON = assetUrl("stats.svg");
-const DETAILS_URL = assetUrl("details.html?v=13");
+const DETAILS_URL = assetUrl("details.html?v=14");
 
 const metadataKey: string[] = ["metadata", METADATA_KEY];
 
@@ -27,7 +27,7 @@ const hasBinding: KeyFilter = {
 };
 
 function openForm(itemId: string, mode: "link" | "refresh"): void {
-  const query = new URLSearchParams({ v: "13", item: itemId, mode });
+  const query = new URLSearchParams({ v: "14", item: itemId, mode });
   void OBR.modal.open({
     id: FORM_MODAL_ID,
     url: assetUrl(`form.html?${query.toString()}`),
