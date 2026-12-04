@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Текущие HP</title>
+    <script type="module" crossorigin src="./assets/hp-CVxNtmB1.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/types-CAO4hID4.js">
+    <link rel="modulepreload" crossorigin href="./assets/hp-ueamDow4.js">
+    <link rel="modulepreload" crossorigin href="./assets/store-DJp4WAgS.js">
+    <link rel="stylesheet" crossorigin href="./assets/types-k3t-Cyca.css">
+  </head>
+  <body class="obr-panel-root">
+    <main class="panel">
+      <h1>Текущие HP</h1>
+      <p class="muted">Токен: <span id="target-name">—</span></p>
+      <p class="muted">Максимум: <span id="hp-max">—</span> · Сейчас: <span id="hp-now">—</span></p>
+
+      <label>
+        Число, <code>+2</code> или <code>-2</code>
+        <input id="hp-input" type="text" inputmode="numeric" autocomplete="off" placeholder="±HP" />
+      </label>
+
+      <div class="row">
+        <button id="hp-apply" type="button">Применить</button>
+        <button id="hp-full" class="secondary" type="button">Полное</button>
+      </div>
+
+      <p id="hp-status" class="status"></p>
+      <button id="hp-close" class="secondary" type="button">Закрыть</button>
+    </main>
+  </body>
+</html>

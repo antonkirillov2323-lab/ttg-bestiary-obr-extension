@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Привязка монстра из бестиария</title>
+    <script type="module" crossorigin src="./assets/form-Bqk7Hnzt.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/types-CAO4hID4.js">
+    <link rel="modulepreload" crossorigin href="./assets/config-C4vxUwq4.js">
+    <link rel="modulepreload" crossorigin href="./assets/hp-ueamDow4.js">
+    <link rel="modulepreload" crossorigin href="./assets/store-DJp4WAgS.js">
+    <link rel="stylesheet" crossorigin href="./assets/types-k3t-Cyca.css">
+  </head>
+  <body class="obr-panel-root">
+    <main class="panel">
+      <h1 id="form-title">Привязка к бестиарию</h1>
+      <p class="muted">Токен: <span id="target-name">—</span></p>
+
+      <label>
+        Название существа из бестиария TTG Club
+        <input id="search" type="search" autocomplete="off" placeholder="Например: Зомби, Гоблин, Дракон" />
+      </label>
+      <div id="suggestions" class="suggestions" aria-live="polite"></div>
+      <input id="url" type="hidden" />
+
+      <div class="row">
+        <button id="reroll" class="secondary" type="button">Перебросить HP</button>
+      </div>
+
+      <div class="grid">
+        <label class="wide">
+          Имя монстра
+          <input id="name" type="text" />
+        </label>
+        <label class="wide">
+          Класс брони (AC)
+          <input id="ac" type="number" min="0" max="99" />
+        </label>
+        <label>
+          Тип брони / примечание
+          <input id="ac-detail" type="text" placeholder="натуральный панцирь" />
+        </label>
+        <label>
+          HP после броска (максимум)
+          <input id="hp-rolled" type="number" min="0" />
+        </label>
+        <label>
+          Текущее HP
+          <input id="hp-current" type="number" min="0" />
+        </label>
+        <label>
+          Формула HP
+          <input id="hp-formula" type="text" placeholder="3к10 + 3" />
+        </label>
+        <label class="wide">
+          Среднее HP
+          <input id="hp-average" type="number" min="0" />
+        </label>
+        <label class="wide">
+          Скорость
+          <input id="speed" type="text" placeholder="30 фт., летая 60 фт." />
+        </label>
+      </div>
+
+      <div class="row">
+        <button id="save" type="button">Сохранить вручную</button>
+        <button id="clear" class="danger" type="button">Очистить привязку</button>
+        <button id="close" class="secondary" type="button">Закрыть</button>
+      </div>
+
+      <label>
+        CORS-прокси (необязательно)
+        <input id="proxy" type="text" placeholder="https://example.com/proxy?url={url}" />
+      </label>
+      <p class="muted small">
+        Введите название — под строкой появятся подсказки из встроенной базы TTG Club.
+        Выбор подсказки сразу привязывает существо к токену. Поля ниже можно поправить
+        вручную и нажать «Сохранить вручную». Формула поддерживает <code>XdY±Z</code>,
+        <code>3к10 + 3</code>, <code>2d6-1</code>. Текущие HP задаются числом
+        от <code>0</code> до максимума.
+      </p>
+
+      <pre id="status" class="status" data-kind="info"></pre>
+    </main>
+  </body>
+</html>
